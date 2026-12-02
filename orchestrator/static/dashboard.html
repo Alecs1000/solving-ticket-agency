@@ -180,7 +180,11 @@ code { font-family: var(--mono); font-size: 13px; background: var(--neutral-mute
 .views { display: flex; gap: 2px; max-width: 1280px; margin: 0 auto; padding: 0 24px; }
 .view-tab { margin-bottom: -1px; border-radius: 6px 6px 0 0 !important; }
 .view-tab[aria-current="page"] { border-bottom-color: var(--canvas) !important; background: var(--canvas) !important; }
-#vault-path code { white-space: normal; overflow-wrap: anywhere; }
+.path-chip { all: unset; cursor: copy; display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 6px;
+             font-family: var(--mono); font-size: 12px; background: var(--neutral-muted); color: var(--fg); }
+.path-chip:hover { background: var(--accent-subtle); color: var(--accent); }
+.path-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.path-chip svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; }
 .view-tab { font: inherit; font-size: 14px; font-weight: 500; padding: 6px 14px; border-radius: 6px; border: 1px solid transparent;
             background: none; color: var(--fg-muted); cursor: pointer; }
 .view-tab:hover { background: var(--neutral-muted); color: var(--fg); }
@@ -746,7 +750,13 @@ async function caricaNote() {
 }
 function renderNote() {
   if (!noteDati) return;
-  $("#vault-path").innerHTML = `Salvata come nota Markdown in <code>${esc(noteDati.folder)}</code>, cartella di oggi. Aprila con Obsidian (“Apri cartella come vault”).`;
+  const oggi = new Date().toLocaleDateString("sv-SE"), sep = noteDati.folder.includes("\\") ? "\\" : "/";
+  const cartella = noteDati.folder.split(/[\\/]/).filter(Boolean).slice(-2).join(" › ");
+  const completo = `${noteDati.folder}${sep}${oggi}`;
+  $("#vault-path").innerHTML = `Salvata come nota Markdown in
+    <button type="button" class="path-chip" data-copy="${esc(completo)}" title="${esc(completo)} — clic per copiare"
+      aria-label="Copia il percorso: ${esc(completo)}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>${esc(cartella)} › ${oggi}</button>
+    <br>Aprila con Obsidian (“Apri cartella come vault”).`;
   const tutte = noteDati.days.flatMap(d => d.notes);
   $("#nt-filter").innerHTML = FILTRI_NOTE.map(([k, l, fn]) =>
     `<button class="tab" data-nf="${k}" aria-selected="${filtroNote === k}">${l} <span class="count">${tutte.filter(fn).length || ""}</span></button>`).join("");
@@ -863,6 +873,14 @@ document.addEventListener("click", async e => {
   if (src && src.dataset.src === "gmail-off") {
     if (src.dataset.armed) { await post("/api/sources/gmail", null, "DELETE").catch(err => alertBanner(err.message)); aggiorna(); }
     else { src.dataset.armed = "1"; src.textContent = "Sicuro?"; setTimeout(() => { delete src.dataset.armed; src.textContent = "Scollega"; }, 4000); }
+    return;
+  }
+  const cp = e.target.closest("[data-copy]");
+  if (cp) {
+    const prima = cp.innerHTML;
+    try { await navigator.clipboard.writeText(cp.dataset.copy); cp.textContent = "✓ Percorso copiato"; }
+    catch { cp.textContent = cp.dataset.copy; }  // no clipboard access: show it so it can be selected
+    setTimeout(() => { if (cp.isConnected) cp.innerHTML = prima; }, 1800);
     return;
   }
   const vt = e.target.closest(".view-tab");
