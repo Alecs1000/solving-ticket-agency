@@ -1,0 +1,10 @@
+.env
+.git
+.venv
+data
+config/repos.yaml
+**/__pycache__
+.pytest_cache
+*.egg-info
+.vscode
+graphify-out

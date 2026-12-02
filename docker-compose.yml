@@ -1,0 +1,15 @@
+services:
+  agency:
+    build: .
+    image: solving-ticket-agency
+    container_name: solving-ticket-agency
+    env_file: .env
+    ports:
+      # Dashboard only on this PC. Remove "127.0.0.1:" to reach it from the LAN.
+      - "127.0.0.1:${PORT:-8000}:8000"
+    volumes:
+      - ./data:/app/data        # database, repo clones, worktrees
+      - ./config:/app/config    # repos.yaml
+      # Obsidian vault (optional): uncomment and set OBSIDIAN_VAULT=/vault in .env
+      # - "C:/Users/you/Documents/Vault:/vault:ro"
+    restart: unless-stopped
