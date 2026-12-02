@@ -189,6 +189,7 @@ details.audit summary { cursor: pointer; font-size: 15px; font-weight: 600; padd
                border-radius: 6px; background: var(--canvas); color: var(--fg); font: inherit; }
 #login input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 #login .btn { width: 100%; justify-content: center; }
+.tok-err { color: var(--danger); font-size: 13px; margin: -6px 0 12px; }
 @media (max-width: 1000px) {
   .cols { grid-template-columns: 1fr; }
   .line { flex-direction: column; overflow: visible; }
@@ -215,7 +216,8 @@ details.audit summary { cursor: pointer; font-size: 15px; font-weight: 600; padd
   <h1>Sala controllo agenti</h1>
   <p class="sub">Inserisci il codice di accesso (DASHBOARD_TOKEN nel file .env).</p>
   <label for="tok" class="sub">Codice di accesso</label>
-  <input id="tok" type="password" autocomplete="off">
+  <input id="tok" type="password" autocomplete="off" aria-describedby="tok-err">
+  <p id="tok-err" class="tok-err" role="alert" hidden>Codice non valido. Controlla DASHBOARD_TOKEN nel file .env (e riavvia dopo averlo cambiato).</p>
   <button id="go" class="btn btn-primary">Entra</button>
 </div>
 
@@ -339,13 +341,17 @@ try { token = sessionStorage.getItem("dash_token"); filtro = sessionStorage.getI
 
 async function api(path, opts = {}) {
   const r = await fetch(path, { ...opts, headers: { "X-Dashboard-Token": token } });
-  if (r.status === 401) { mostraLogin(); throw new Error("accesso negato"); }
+  if (r.status === 401) { mostraLogin(!!token); throw new Error("accesso negato"); }
   if (!r.ok) throw new Error(`errore ${r.status}`);
   return r.json();
 }
-function mostraLogin() { $("#app").hidden = true; $("#login").hidden = false; $("#tok").focus(); }
+function mostraLogin(errore = false) {
+  $("#app").hidden = true; $("#login").hidden = false; $("#tok-err").hidden = !errore; $("#tok").focus();
+  if (errore) { token = null; try { sessionStorage.removeItem("dash_token"); } catch {} }
+}
 function entra() {
   token = $("#tok").value.trim();
+  if (!token) return;
   try { sessionStorage.setItem("dash_token", token); } catch {}
   $("#login").hidden = true; $("#app").hidden = false; aggiorna();
 }
