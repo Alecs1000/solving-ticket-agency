@@ -1,5 +1,6 @@
 """Dashboard demo with fake agents and fake GitHub (no LLM, no Telegram, no git).
-Run: python scripts/demo_dashboard.py  -> http://127.0.0.1:8000/dashboard  (token: demo)
+Run: python scripts/demo_dashboard.py  -> http://127.0.0.1:8000/dashboard
+Password: DASHBOARD_TOKEN from .env, or "demo" when .env has none.
 Press Start in the dashboard: the fake agents triage the sample tickets slowly."""
 import os
 import sys
@@ -12,6 +13,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import uvicorn  # noqa: E402
+from dotenv import load_dotenv  # noqa: E402
+
+load_dotenv(ROOT / ".env", override=True)
 
 from collectors.fixture import FixtureSource  # noqa: E402
 from orchestrator.agency import Agency  # noqa: E402
@@ -38,7 +42,7 @@ store = Store(":memory:")
 pipe = Pipeline(store, ConsoleMessenger(), SlowRunner(), [FixtureSource(str(ROOT / "fixtures/tickets.json"))],
                 FakeWorkspace(tmp), FakeRepos(tmp / "repos", test=""), True)
 agency = Agency(store, pipe, poll_minutes=1)
-app = create_app(Settings(db_path=":memory:"), store, pipe, os.environ.get("DASHBOARD_TOKEN", "demo"), agency=agency)
+app = create_app(Settings(db_path=":memory:"), store, pipe, os.environ.get("DASHBOARD_TOKEN") or "demo", agency=agency)
 
 
 def scenario():
