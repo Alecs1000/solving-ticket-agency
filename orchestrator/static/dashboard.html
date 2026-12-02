@@ -40,7 +40,7 @@ body { margin: 0; background: var(--canvas); color: var(--fg);
 main, header { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
 a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
 .topbar { background: var(--canvas-subtle); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
-header { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; padding-top: 14px; padding-bottom: 14px; }
+header { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; padding-top: 14px; padding-bottom: 10px; }
 h1 { font-size: 20px; font-weight: 600; margin: 0; }
 .sub { color: var(--fg-muted); font-size: 13px; }
 .badge-mode { font-size: 13px; font-weight: 500; line-height: 20px; padding: 0 8px; border-radius: 2em;
@@ -176,6 +176,42 @@ code { font-family: var(--mono); font-size: 13px; background: var(--neutral-mute
 .plan-full .k { color: var(--fg-muted); font-size: 13px; font-weight: 600; }
 .plan-full ol { margin: 0; padding-left: 18px; }
 .act-err { color: var(--danger); font-size: 13px; width: 100%; }
+/* Views: Sala controllo / Note e ticket */
+.views { display: flex; gap: 2px; max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+.view-tab { margin-bottom: -1px; border-radius: 6px 6px 0 0 !important; }
+.view-tab[aria-current="page"] { border-bottom-color: var(--canvas) !important; background: var(--canvas) !important; }
+#vault-path code { white-space: normal; overflow-wrap: anywhere; }
+.view-tab { font: inherit; font-size: 14px; font-weight: 500; padding: 6px 14px; border-radius: 6px; border: 1px solid transparent;
+            background: none; color: var(--fg-muted); cursor: pointer; }
+.view-tab:hover { background: var(--neutral-muted); color: var(--fg); }
+.view-tab[aria-current="page"] { background: var(--canvas); border-color: var(--border); color: var(--fg); font-weight: 600; }
+.view-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.notes-wrap { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 28px; }
+.notes-form { position: sticky; top: 84px; padding: 20px; border: 1px solid var(--border); border-radius: 8px; background: var(--canvas-subtle); }
+.notes-form h2 { margin-bottom: 4px; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 12px 0 14px; }
+.seg label { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--canvas);
+             cursor: pointer; font-size: 13px; color: var(--fg-muted); line-height: 1.35; }
+.seg label b { font-size: 14px; color: var(--fg); }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--accent-subtle); }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.day { margin-bottom: 26px; }
+.day h3 { font-size: 15px; margin: 0 0 10px; display: flex; gap: 8px; align-items: baseline; }
+.day h3 .sub { font-weight: 400; }
+.note-card { border: 1px solid var(--border); border-radius: 8px; background: var(--canvas); padding: 14px 18px; margin-bottom: 10px; }
+.note-card.closed { opacity: .7; }
+.note-top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.note-top .title { font-weight: 600; font-size: 15px; }
+.note-top .time { margin-left: auto; color: var(--fg-muted); font-size: 13px; }
+.kind { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 2em; border: 1px solid; white-space: nowrap; }
+.kind.problema { color: var(--danger); border-color: var(--danger-muted); background: var(--danger-subtle); }
+.kind.da_fare { color: var(--accent); border-color: var(--accent-muted); background: var(--accent-subtle); }
+.kind.nota { color: var(--fg-muted); border-color: var(--border); }
+.note-text { font-size: 14px; margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--fg); }
+.note-meta { font-size: 13px; color: var(--fg-muted); margin-top: 10px; display: flex; gap: 8px 14px; flex-wrap: wrap; align-items: center; }
+.note-card .acts { margin-top: 10px; }
+.notes-filter { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 14px; }
 h2 .btn { margin-left: auto; font-size: 13px; padding: 3px 12px; }
 
 /* Ticket + attività */
@@ -244,7 +280,11 @@ details.audit summary { cursor: pointer; font-size: 15px; font-weight: 600; padd
   .gate { flex-direction: column; padding: 6px 0; } .gate::before, .gate::after { width: 0; height: 8px; border-top: 0; border-left: 1px solid var(--border); }
   .gate .chip { max-width: none; }
 }
+@media (max-width: 900px) {
+  .notes-wrap { grid-template-columns: 1fr; } .notes-form { position: static; }
+}
 @media (max-width: 640px) {
+  .views { padding: 0 16px; }
   main, header { padding: 0 16px; } header { padding-top: 12px; padding-bottom: 12px; }
   .control { width: 100%; } .control .power { flex: 1; }
   .yours { grid-template-columns: 1fr; }
@@ -271,6 +311,7 @@ details.audit summary { cursor: pointer; font-size: 15px; font-weight: 600; padd
   <div class="topbar"><header>
     <h1>Sala controllo agenti</h1>
     <span class="badge-mode" id="mode"></span>
+
     <span class="spacer"></span>
     <div class="control">
       <div class="power" id="power" role="status" aria-live="polite">
@@ -280,9 +321,14 @@ details.audit summary { cursor: pointer; font-size: 15px; font-weight: 600; padd
       <button id="toggle" class="btn btn-lg btn-primary" disabled>…</button>
       <button id="now" class="btn" title="Legge subito le fonti e smista i ticket nuovi">Controlla ora</button>
     </div>
-  </header></div>
+  </header>
+  <nav class="views" aria-label="Sezioni">
+    <button class="view-tab" data-view="control" aria-current="page">Sala controllo</button>
+    <button class="view-tab" data-view="notes">Note e ticket</button>
+  </nav></div>
   <main>
     <div id="banner"></div>
+    <div id="view-control">
 
     <section aria-labelledby="h-src">
       <h2 id="h-src">Fonti dei ticket</h2>
@@ -323,21 +369,7 @@ details.audit summary { cursor: pointer; font-size: 15px; font-weight: 600; padd
     <section class="cols">
       <div>
         <h2>Ticket <span class="count" id="tk-count"></span>
-          <button class="btn" id="new-btn" aria-expanded="false" aria-controls="new-panel">＋ Nuovo ticket</button></h2>
-        <div id="new-panel" class="panel" hidden style="margin: 0 0 14px">
-          <h3>Nuovo ticket</h3>
-          <p class="sub">Va subito allo smistamento e, se è una modifica al codice, al pianificatore. Funziona anche ad agenzia ferma.</p>
-          <form id="new-form">
-            <div class="field"><label for="n-title">Titolo</label><input id="n-title" required minlength="3" maxlength="300" placeholder="Il totale della fattura è arrotondato male"></div>
-            <div class="field"><label for="n-body">Descrizione</label><textarea id="n-body" maxlength="8000" placeholder="Cosa succede, dove, come riprodurlo, messaggio di errore…"></textarea></div>
-            <div class="field"><label for="n-repo">Repo</label><select id="n-repo"></select></div>
-            <div class="actions">
-              <button type="submit" class="btn btn-primary" id="n-send">Invia agli agenti</button>
-              <button type="button" class="btn" id="n-cancel">Annulla</button>
-            </div>
-            <div class="msg" id="n-msg" role="status" aria-live="polite"></div>
-          </form>
-        </div>
+          <button class="btn" id="new-btn">＋ Nuovo ticket</button></h2>
         <div class="tabs" role="tablist" id="tabs"></div>
         <div class="card"><table>
           <thead><tr><th>Ticket</th><th class="hide-s">Repo</th><th>Priorità</th><th>Stato</th><th class="hide-s">Aggiornato</th></tr></thead>
@@ -349,6 +381,31 @@ details.audit summary { cursor: pointer; font-size: 15px; font-weight: 600; padd
         <div class="card"><ul class="feed" id="runs"></ul></div>
       </div>
     </section>
+
+    </div><!-- /view-control -->
+
+    <div id="view-notes" hidden>
+      <div class="notes-wrap">
+        <form class="notes-form" id="note-form">
+          <h2>Nuova voce</h2>
+          <p class="sub" id="vault-path">Salvata come nota Markdown nel vault, nella cartella di oggi.</p>
+          <fieldset class="seg" style="border:0;padding:0" aria-label="Tipo">
+            <label><input type="radio" name="ntype" value="problema" checked><b>Problema</b>da risolvere: va agli agenti</label>
+            <label><input type="radio" name="ntype" value="da_fare"><b>Da fare</b>modifica o richiesta: va agli agenti</label>
+            <label><input type="radio" name="ntype" value="nota"><b>Nota</b>solo promemoria, resta nel vault</label>
+          </fieldset>
+          <div class="field"><label for="nt-title">Titolo</label><input id="nt-title" required minlength="3" maxlength="200" placeholder="Il login del portale è lento"></div>
+          <div class="field"><label for="nt-body">Dettagli</label><textarea id="nt-body" maxlength="8000" placeholder="Cosa succede, dove, come riprodurlo, errore, cliente…"></textarea></div>
+          <div class="field" id="nt-repo-f"><label for="nt-repo">Repo</label><select id="nt-repo"></select></div>
+          <div class="actions"><button type="submit" class="btn btn-primary" id="nt-send">Salva e manda agli agenti</button></div>
+          <div class="msg" id="nt-msg" role="status" aria-live="polite"></div>
+        </form>
+        <div>
+          <div class="notes-filter" role="tablist" id="nt-filter"></div>
+          <div id="notes-days"></div>
+        </div>
+      </div>
+    </div>
 
     <details class="audit">
       <summary>Registro completo delle operazioni</summary>
@@ -440,7 +497,7 @@ function entra() {
   token = $("#tok").value.trim();
   if (!token) return;
   try { sessionStorage.setItem("dash_token", token); } catch {}
-  $("#login").hidden = true; $("#app").hidden = false; aggiorna();
+  $("#login").hidden = true; $("#app").hidden = false; aggiorna().then(() => mostraVista(vista));
 }
 $("#go").onclick = entra;
 $("#tok").addEventListener("keydown", e => { if (e.key === "Enter") entra(); });
@@ -610,7 +667,7 @@ function renderSources(list, repos) {
       <span class="acc">${stato}${s.query && s.connected ? ` · <code>${esc(s.query)}</code>` : ""}</span>${btn}</div>`;
   }).join("");
   $("#sources").innerHTML = html;
-  const sel = $("#n-repo"), cur = sel.value;
+  const sel = $("#nt-repo"), cur = sel.value;
   const keys = Object.keys(repos || {});
   const opts = `<option value="">Lascia decidere allo smistamento</option>` +
     keys.map(k => `<option value="${esc(k)}">${esc(k)}${repos[k].description ? " — " + esc(repos[k].description) : ""}</option>`).join("") +
@@ -655,25 +712,80 @@ $("#g-test").onclick = async () => {
 };
 $("#g-cancel").onclick = () => { $("#gmail-panel").hidden = true; gmailAperto = false; };
 
-/* ---------- Nuovo ticket ---------- */
-function apriNuovo(aperto) {
-  $("#new-panel").hidden = !aperto; $("#new-btn").setAttribute("aria-expanded", aperto);
-  if (aperto) { $("#n-msg").textContent = ""; $("#n-title").focus(); }
+/* ---------- Viste ---------- */
+let vista = location.hash === "#note" ? "notes" : "control";
+function mostraVista(v, focus) {
+  vista = v;
+  $("#view-control").hidden = v !== "control"; $("#view-notes").hidden = v !== "notes";
+  document.querySelector("details.audit").hidden = v !== "control";
+  document.querySelectorAll(".view-tab").forEach(b => b.setAttribute("aria-current", b.dataset.view === v ? "page" : "false"));
+  history.replaceState(null, "", v === "notes" ? "#note" : "#");
+  if (v === "notes") { caricaNote(); if (focus) $("#nt-title").focus(); }
 }
-$("#new-btn").onclick = () => apriNuovo($("#new-panel").hidden);
-$("#n-cancel").onclick = () => apriNuovo(false);
-$("#new-form").addEventListener("submit", async e => {
+$("#new-btn").onclick = () => { document.querySelector('input[name="ntype"][value="problema"]').checked = true; tipoCambiato(); mostraVista("notes", true); };
+
+/* ---------- Note e ticket ---------- */
+const TIPO = { problema: "Problema", da_fare: "Da fare", nota: "Nota" };
+let noteDati = null, filtroNote = "aperte";
+const FILTRI_NOTE = [["aperte", "Aperte", n => n.status !== "closed"], ["agenti", "Con gli agenti", n => n.ticket],
+                     ["note", "Solo note", n => n.type === "nota"], ["tutte", "Tutte", () => true]];
+function tipoCambiato() {
+  const t = document.querySelector('input[name="ntype"]:checked').value;
+  $("#nt-send").textContent = t === "nota" ? "Salva nota" : "Salva e manda agli agenti";
+  $("#nt-repo-f").hidden = t === "nota";
+}
+document.querySelectorAll('input[name="ntype"]').forEach(r => r.addEventListener("change", tipoCambiato));
+function giorno(d) {
+  const oggi = new Date(), ieri = new Date(Date.now() - 86400000), iso = x => x.toLocaleDateString("sv-SE");
+  const bello = new Date(d + "T12:00:00").toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" });
+  return d === iso(oggi) ? `Oggi <span class="sub">${bello}</span>` : d === iso(ieri) ? `Ieri <span class="sub">${bello}</span>`
+    : (isNaN(new Date(d)) ? esc(d) : bello.charAt(0).toUpperCase() + bello.slice(1));
+}
+async function caricaNote() {
+  try { noteDati = await api("/api/notes?days=60"); renderNote(); } catch (e) { $("#notes-days").innerHTML = `<p class="empty">${esc(e.message)}</p>`; }
+}
+function renderNote() {
+  if (!noteDati) return;
+  $("#vault-path").innerHTML = `Salvata come nota Markdown in <code>${esc(noteDati.folder)}</code>, cartella di oggi. Aprila con Obsidian (“Apri cartella come vault”).`;
+  const tutte = noteDati.days.flatMap(d => d.notes);
+  $("#nt-filter").innerHTML = FILTRI_NOTE.map(([k, l, fn]) =>
+    `<button class="tab" data-nf="${k}" aria-selected="${filtroNote === k}">${l} <span class="count">${tutte.filter(fn).length || ""}</span></button>`).join("");
+  const fn = FILTRI_NOTE.find(f => f[0] === filtroNote)[2];
+  const ticketDi = id => (dati?.tickets || []).find(t => t.id === id);
+  const html = noteDati.days.map(d => {
+    const ns = d.notes.filter(fn); if (!ns.length) return "";
+    return `<section class="day"><h3>${giorno(d.date)} <span class="count">${ns.length}</span></h3>${ns.map(n => {
+      const t = n.ticket ? ticketDi(n.ticket) : null, [lab, cls] = t ? (STATO[t.status] || [t.status, "g-idle"]) : [n.stato_agenzia, "g-idle"];
+      const acts = [];
+      if (n.type === "nota" && !n.ticket) acts.push(`<button class="btn" data-note="send" data-nid="${esc(n.id)}">Manda agli agenti</button>`);
+      if (n.status !== "closed") acts.push(`<button class="btn" data-note="close" data-nid="${esc(n.id)}">${n.type === "nota" ? "Archivia" : "Segna fatta"}</button>`);
+      else acts.push(`<button class="btn" data-note="reopen" data-nid="${esc(n.id)}">Riapri</button>`);
+      if (t) acts.push(`<button class="link-btn" data-goto="${t.id}">Apri il ticket #${t.id} →</button>`);
+      return `<article class="note-card ${n.status === "closed" ? "closed" : ""}">
+        <div class="note-top"><span class="kind ${esc(n.type)}">${TIPO[n.type] || esc(n.type)}</span>
+          <span class="title">${esc(n.title)}</span><span class="time">${n.created ? ora(n.created) : ""}</span></div>
+        ${n.text ? `<div class="note-text">${esc(n.text.length > 400 ? n.text.slice(0, 400) + "…" : n.text)}</div>` : ""}
+        <div class="note-meta">
+          ${n.repo ? `<span class="repo">${esc(n.repo)}</span>` : ""}
+          ${n.ticket ? `<span>Ticket #${n.ticket}</span> <span class="pill ${cls}">${esc(lab || "")}</span>` : ""}
+          ${n.piano ? `<span>Piano: ${esc(n.piano)}</span>` : ""}
+          ${n.pr ? prLink(n.pr) : ""}
+          ${n.status === "closed" ? "<span>✓ chiusa</span>" : ""}
+        </div>
+        <div class="acts">${acts.join("")}</div></article>`; }).join("")}</section>`;
+  }).join("");
+  $("#notes-days").innerHTML = html || `<p class="empty">Nessuna voce${filtroNote === "aperte" ? " aperta" : ""}. Scrivine una a sinistra.</p>`;
+}
+$("#note-form").addEventListener("submit", async e => {
   e.preventDefault();
-  const b = $("#n-send"); b.disabled = true;
+  const b = $("#nt-send"), type = document.querySelector('input[name="ntype"]:checked').value; b.disabled = true;
   try {
-    const r = await post("/api/tickets", { title: $("#n-title").value.trim(), body: $("#n-body").value.trim(),
-                                           repo: $("#n-repo").value || null });
-    msg($("#n-msg"), `Ticket #${r.id} creato: lo smistamento parte adesso.`, true);
-    $("#n-title").value = ""; $("#n-body").value = "";
-    filtro = "attivi"; aperti.add(r.id);
-    aggiorna();
-    setTimeout(() => apriNuovo(false), 2000);
-  } catch (err) { msg($("#n-msg"), err.message, false); }
+    const r = await post("/api/notes", { title: $("#nt-title").value.trim(), body: $("#nt-body").value.trim(), type,
+                                         repo: type === "nota" ? null : ($("#nt-repo").value || null) });
+    msg($("#nt-msg"), r.ticket ? `Salvata. Ticket #${r.ticket}: lo smistamento parte adesso.` : "Nota salvata nel vault.", true);
+    $("#nt-title").value = ""; $("#nt-body").value = "";
+    await caricaNote(); aggiorna();
+  } catch (err) { msg($("#nt-msg"), err.message, false); }
   finally { b.disabled = false; }
 });
 
@@ -753,6 +865,20 @@ document.addEventListener("click", async e => {
     else { src.dataset.armed = "1"; src.textContent = "Sicuro?"; setTimeout(() => { delete src.dataset.armed; src.textContent = "Scollega"; }, 4000); }
     return;
   }
+  const vt = e.target.closest(".view-tab");
+  if (vt) { mostraVista(vt.dataset.view); return; }
+  const nf = e.target.closest("[data-nf]");
+  if (nf) { filtroNote = nf.dataset.nf; renderNote(); return; }
+  const na = e.target.closest("[data-note]");
+  if (na) {
+    na.disabled = true;
+    try { await post(`/api/notes/${encodeURIComponent(na.dataset.nid)}`, { action: na.dataset.note }); }
+    catch (err) { alertBanner(err.message); }
+    await caricaNote(); aggiorna(); return;
+  }
+  const go = e.target.closest("[data-goto]");
+  if (go) { const id = +go.dataset.goto; filtro = "tutti"; aperti.add(id); mostraVista("control"); renderTickets(dati.tickets);
+    document.querySelector(`.row-btn[data-id="${id}"]`)?.scrollIntoView({ block: "center" }); return; }
   const planBtn = e.target.closest("[data-plan]");
   if (planBtn) { const id = +planBtn.dataset.plan; pianiAperti.has(id) ? pianiAperti.delete(id) : pianiAperti.add(id); renderYours(dati.tickets); return; }
   const cancel = e.target.closest("[data-cancel]");
@@ -808,12 +934,14 @@ async function aggiorna(forza = false) {
     if (forza || !scrivendo) { renderYours(dati.tickets); renderTickets(dati.tickets); }
     renderLine(dati.agents, dati.counts);
     renderRuns(dati.runs); renderAudit(dati.audit);
+    if (vista === "notes" && !forza) caricaNote();
     $("#updated").textContent = "· aggiornato alle " + ora(dati.generated_at);
   } catch (e) { $("#updated").textContent = "· non raggiungibile: " + e.message; }
 }
 fetch("/health").then(r => r.json()).then(h => $("#mode").textContent =
   (h.dry_run ? "PROVA (nessuna PR)" : "OPERATIVO") + " · " + (h.llm_backend === "cli" ? "abbonamento Claude" : "API")).catch(() => {});
-if (token) { $("#app").hidden = false; aggiorna(); } else mostraLogin();
+tipoCambiato();
+if (token) { $("#app").hidden = false; aggiorna().then(() => mostraVista(vista)); } else mostraLogin();
 // Refresh every 5 s while the tab is visible; refresh at once when it comes back.
 setInterval(() => { if (token && !$("#app").hidden && !document.hidden) aggiorna(); }, 5000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && token && !$("#app").hidden) aggiorna(); });

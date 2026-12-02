@@ -10,6 +10,7 @@ services:
     volumes:
       - ./data:/app/data        # database, repo clones, worktrees
       - ./config:/app/config    # repos.yaml
-      # Obsidian vault (optional): uncomment and set OBSIDIAN_VAULT=/vault in .env
-      # - "C:/Users/you/Documents/Vault:/vault:ro"
+      # Notes live in ./data/vault by default. To use your own Obsidian vault instead,
+      # uncomment and set OBSIDIAN_VAULT=/vault in .env (read-write: agents update the notes).
+      # - "C:/Users/you/Documents/Vault:/vault"
     restart: unless-stopped

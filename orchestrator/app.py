@@ -19,7 +19,7 @@ from orchestrator.dispatcher import Dispatcher
 from orchestrator.main import create_app
 from orchestrator.pipeline import Pipeline
 from orchestrator.repos import RepoManager, load_repos
-from orchestrator.sources import build_sources
+from orchestrator.sources import build_sources, notes_vault
 from orchestrator.state import Store
 from orchestrator.telegram import ConsoleMessenger, TelegramMessenger, TelegramPoller
 
@@ -50,6 +50,7 @@ def build():
     repos = RepoManager(load_repos(s.repos_file), data / "repos")
     workspace = DryRunWorkspace(repos, str(data / "work")) if s.dry_run else GitWorktreeWorkspace(repos, str(data / "worktrees"))
     pipeline = Pipeline(store, messenger, runner, sources, workspace, repos, s.dry_run)
+    pipeline.watch_notes(notes_vault(ROOT))
     agency = Agency(store, pipeline, s.poll_minutes)
     poller = None
     if isinstance(messenger, TelegramMessenger):

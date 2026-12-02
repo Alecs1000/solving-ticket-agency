@@ -10,6 +10,7 @@ from pathlib import Path
 from collectors.fixture import FixtureSource
 from collectors.gmail import GmailSource
 from collectors.obsidian import ObsidianSource
+from orchestrator.notes import NotesVault
 from orchestrator.state import Store
 
 DEFAULT_QUERY = "label:ticket newer_than:7d"
@@ -26,6 +27,13 @@ def gmail_settings(store: Store) -> dict:
     return {}
 
 
+def notes_vault(root: Path) -> NotesVault:
+    """OBSIDIAN_VAULT if set, else the agency's own vault in <DATA_DIR>/vault."""
+    vault = os.environ.get("OBSIDIAN_VAULT") or str(Path(os.environ.get("DATA_DIR", "data")) / "vault")
+    path = Path(vault).expanduser()
+    return NotesVault(path if path.is_absolute() else root / path, os.environ.get("OBSIDIAN_TICKETS_DIR", "Tickets"))
+
+
 def build_sources(store: Store, root: Path, gmail_factory=GmailSource) -> list:
     sources = []
     if fixture := os.environ.get("FIXTURE_TICKETS", ""):
@@ -33,9 +41,11 @@ def build_sources(store: Store, root: Path, gmail_factory=GmailSource) -> list:
         sources.append(FixtureSource(str(path if path.is_absolute() else root / path)))
     if g := gmail_settings(store):
         sources.append(gmail_factory(g["user"], g["password"], g["query"]))
-    if os.environ.get("OBSIDIAN_VAULT"):
-        sources.append(ObsidianSource(os.environ["OBSIDIAN_VAULT"], os.environ.get("OBSIDIAN_TICKETS_DIR", "Tickets"),
-                                      tuple(os.environ.get("OBSIDIAN_SKIP_STATUS", "closed").split(","))))
+    # The notes vault is always on: the dashboard's "Note e ticket" page writes into it.
+    v = notes_vault(root)
+    sources.append(ObsidianSource(str(v.vault), v.root.name,
+                                  tuple(os.environ.get("OBSIDIAN_SKIP_STATUS", "closed").split(",")),
+                                  create=not os.environ.get("OBSIDIAN_VAULT")))
     return sources
 
 
@@ -49,7 +59,7 @@ def describe(store: Store, sources: list) -> list[dict]:
         if s.name == "fixture":
             out.append({"kind": "fixture", "name": "Ticket di esempio", "connected": True, "account": None})
         elif s.name == "obsidian" or s.__class__.__name__ == "ObsidianSource":
-            out.append({"kind": "obsidian", "name": "Obsidian", "connected": True, "account": None})
+            out.append({"kind": "obsidian", "name": "Note (vault)", "connected": True, "account": str(s.root)})
     return out
 
 

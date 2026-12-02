@@ -44,7 +44,10 @@ class Dispatcher:
             send("dispatcher", "⏸ The agency is stopped. Start it from the dashboard, then send the command again.")
         elif a == "NEW":
             title, _, body = cmd.text.partition("\n")
-            tid = pipeline.add_manual(title, body or title, source="telegram")
+            if pipeline.notes is not None:  # saved in the vault like the dashboard's notes
+                _, tid = pipeline.add_note(title, body, "problema")
+            else:
+                tid = pipeline.add_manual(title, body or title, source="telegram")
             send("dispatcher", f"📥 Ticket #{tid} created. Triage starting.")
             self.process_new()
         elif a == "OK":

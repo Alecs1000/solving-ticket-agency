@@ -7,6 +7,9 @@
 - Tickets by hand: dashboard form, Telegram `NEW <title>`, `POST /api/tickets`; triaged + planned at once.
 - Gmail connect from the dashboard (test before save; stored in SQLite kv, wins over .env).
 - Agent line in two rows (Preparazione / Lavoro sul codice) with the plan gate as a strip between them.
+- "Note e ticket" page: entries saved as Markdown notes in `data/vault/Tickets/<date>/` (Obsidian vault);
+  problema / da_fare go to the agents, nota only kept; agents write progress into the note front matter.
+  Telegram `NEW` also creates a note. `CLAUDE.md` describes the setup on a new PC.
 - **To do: app error capture.** PCSoft's error catching is gone. To evaluate: Sentry free tier (SDKs for
   JS/TS, Python, .NET, mobile; agency polls the Sentry API, no public URL), own `POST /api/errors`
   (needs a tunnel), or GitHub Issues. Any of them can create tickets through `POST /api/tickets`.

@@ -15,6 +15,9 @@ A web dashboard shows what every agent is doing and has a **Start / Stop** butto
 
 ## Install (Windows)
 
+Easiest: open Claude Code in an empty folder and ask it to clone this repo and set it up. `CLAUDE.md`
+tells it the steps and which ones (logins, tokens) to leave to you.
+
 You need: [Docker Desktop](https://www.docker.com/products/docker-desktop/) and [Git](https://git-scm.com/download/win).
 
 ```powershell
@@ -67,6 +70,11 @@ Set `DRY_RUN=false` when you want real branches, PRs and merges.
   **Chiedi modifiche** (write what to change; the planner rewrites the plan) and **Salta**. Finished work has
   **Apri la PR**, **Unisci la PR** and **Respingi**; merged tickets have **Annulla il rilascio**. Merge, skip and
   rollback ask for a second click. Telegram stays in sync.
+- **Note e ticket** (second tab of the dashboard): write a *Problema*, a *Da fare* or a plain *Nota*.
+  Each entry is a Markdown note in `data/vault/Tickets/<date>/`, so the folder opens in Obsidian as a
+  day-by-day log. Problems and to-dos go to the agents at once; plain notes stay in the vault until you
+  press *Manda agli agenti*. The agents write their progress (ticket, status, priority, plan, PR) into
+  each note's front matter; your text is never changed.
 - **Add a ticket by hand**: **＋ Nuovo ticket** in the dashboard, `NEW <title>` (description on the next lines)
   on Telegram, or from any program:
   `curl -X POST http://127.0.0.1:8000/api/tickets -H "X-Dashboard-Token: …" -H "Content-Type: application/json" -d '{"title":"…","body":"…","repo":"portale"}'`.
