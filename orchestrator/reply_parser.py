@@ -8,6 +8,7 @@ Grammar (case-insensitive):
     REJECT 3: <reason>
     ROLLBACK 3
     STATUS
+    NEW <title>            (description on the next lines, optional)
 A leading slash and @BotName are ignored (/status, /ok 3, /status@MyBot).
 /start and /help -> HELP.
 Anything else -> Command(action="UNKNOWN") so the bot can ask again
@@ -36,6 +37,7 @@ class Command:
 
 
 _SLASH = re.compile(r"^\s*/(?P<cmd>[A-Za-z]+)(?:@\w+)?", re.ASCII)
+_NEW = re.compile(r"^\s*new\b[ \t:]*(?P<title>[^\n]*)(?:\n(?P<body>.*))?$", re.IGNORECASE | re.DOTALL)
 
 
 def parse(message: str) -> Command:
@@ -43,6 +45,9 @@ def parse(message: str) -> Command:
     message = _SLASH.sub(lambda m: m["cmd"], raw, count=1)
     if message.strip().lower() in ("start", "help"):
         return Command("HELP", raw=raw)
+    if (n := _NEW.match(message)) and n["title"].strip():
+        # NEW: title on the first line, free text below. text = "title\nbody".
+        return Command("NEW", text=(n["title"].strip() + "\n" + (n["body"] or "").strip()).strip(), raw=raw)
     m = _PATTERN.match(message)
     if not m:
         return Command("UNKNOWN", raw=raw)
@@ -65,5 +70,6 @@ def parse(message: str) -> Command:
 
 HELP = (
     "Commands: OK <n|ALL> · EDIT <n>: note · SKIP <n> · "
-    "DEPLOY <n|ALL> (merge the PR) · REJECT <n>: reason · ROLLBACK <n> · STATUS"
+    "DEPLOY <n|ALL> (merge the PR) · REJECT <n>: reason · ROLLBACK <n> · STATUS\n"
+    "New ticket: NEW <title>, description on the next lines"
 )

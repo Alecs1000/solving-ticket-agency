@@ -1,5 +1,16 @@
 # Handoff — 2026-12-02
 
+## Later the same day
+- Dashboard actions: approve / ask for changes / skip plans, open / merge / reject PRs, roll back, with the
+  full plan readable in the card. `POST /api/tickets/{id}/action` goes through the Telegram dispatcher, so
+  the human-only gates are unchanged. Refused while the agency is stopped (except skip).
+- Tickets by hand: dashboard form, Telegram `NEW <title>`, `POST /api/tickets`; triaged + planned at once.
+- Gmail connect from the dashboard (test before save; stored in SQLite kv, wins over .env).
+- Agent line in two rows (Preparazione / Lavoro sul codice) with the plan gate as a strip between them.
+- **To do: app error capture.** PCSoft's error catching is gone. To evaluate: Sentry free tier (SDKs for
+  JS/TS, Python, .NET, mobile; agency polls the Sentry API, no public URL), own `POST /api/errors`
+  (needs a tunnel), or GitHub Issues. Any of them can create tickets through `POST /api/tickets`.
+
 ## Change of direction
 PCSoft (WinDev/WebDev) is no longer used. The code to fix now lives in several GitHub repos.
 The agency itself is meant to be a public repo any dev can clone and run (Windows first) with Docker,

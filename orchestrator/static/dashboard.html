@@ -83,29 +83,34 @@ h2 { font-size: 17px; font-weight: 600; margin: 0 0 10px; display: flex; align-i
 .banner.err { background: var(--danger-subtle); border-color: var(--danger-muted); }
 
 /* Tocca a te: Primer flash (warning) */
-.yours { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.yours { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); align-items: start; }
 .ask { background: var(--attention-subtle); border: 1px solid var(--attention-muted); border-radius: 6px; padding: 16px; }
 .ask .kind { font-size: 13px; font-weight: 600; color: var(--attention); }
 .ask .title { font-size: 17px; font-weight: 600; margin: 2px 0 6px; }
 .ask .what { font-size: 15px; }
-.ask .reply { margin-top: 12px; font-size: 13px; color: var(--fg-muted); }
+.ask .reply { margin-top: 12px; font-size: 12px; color: var(--fg-muted); }
 code { font-family: var(--mono); font-size: 13px; background: var(--neutral-muted); border-radius: 6px;
        padding: .2em .4em; color: var(--fg); white-space: nowrap; }
 .all-clear { background: var(--success-subtle); border: 1px solid var(--success-muted); border-radius: 6px; padding: 14px 16px; display: flex; gap: 8px; align-items: center; }
 .all-clear b { color: var(--success); }
 
 /* Linea agenti */
-.line { display: flex; align-items: stretch; overflow-x: auto; padding-bottom: 4px; }
-.station { flex: 1 1 0; min-width: 140px; background: var(--canvas); border: 1px solid var(--border);
-           border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.line { display: flex; flex-direction: column; gap: 12px; }
+.lane-h { font-size: 13px; font-weight: 600; color: var(--fg-muted); margin: 0 0 8px; }
+.lane-row { display: grid; grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr) 32px minmax(0, 1fr); align-items: stretch; }
+.lane-row.r2 { grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr) auto minmax(0, 1fr); }
+.arrow { display: grid; place-items: center; color: var(--fg-muted); }
+.arrow svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.station { min-width: 0; background: var(--canvas); border: 1px solid var(--border); border-radius: 8px;
+           padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; min-height: 196px; }
 .station.working { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--accent-subtle); }
 .station.error { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
 .station.idle .doing { color: var(--fg-muted); }
-.st-head { display: flex; align-items: center; gap: 8px; }
-.icon { width: 32px; height: 32px; border-radius: 6px; display: grid; place-items: center; flex: none;
+.st-head { display: flex; align-items: center; gap: 12px; }
+.icon { width: 36px; height: 36px; border-radius: 6px; display: grid; place-items: center; flex: none;
         background: color-mix(in srgb, var(--tint) 14%, transparent); color: var(--tint); }
 .icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.st-name { font-weight: 600; font-size: 15px; line-height: 1.25; }
+.st-name { font-weight: 600; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
 .st-step { font-size: 12px; color: var(--fg-muted); }
 .state { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 500; line-height: 20px;
          padding: 0 8px; border-radius: 2em; border: 1px solid; align-self: flex-start; }
@@ -115,7 +120,7 @@ code { font-family: var(--mono); font-size: 13px; background: var(--neutral-mute
 .state .pip { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .state.working .pip { animation: pulse 1.3s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .25; } }
-.doing { font-size: 13px; line-height: 1.5; min-height: 40px; }
+.doing { font-size: 14px; line-height: 1.5; }
 .doing .muted { color: var(--fg-muted); }
 .doing .errtxt { color: var(--danger); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .bar { height: 2px; border-radius: 2px; overflow: hidden; }
@@ -123,15 +128,55 @@ code { font-family: var(--mono); font-size: 13px; background: var(--neutral-mute
 .working .bar::after { content: ""; display: block; height: 100%; width: 40%; background: var(--accent); animation: slide 1.6s ease-in-out infinite; }
 @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 .st-foot { margin-top: auto; display: flex; justify-content: space-between; gap: 6px; font-size: 13px; color: var(--fg-muted);
-           border-top: 1px solid var(--border-muted); padding-top: 8px; }
+           border-top: 1px solid var(--border-muted); padding-top: 10px; }
 .st-foot b { color: var(--fg); font-weight: 600; }
 .st-foot .bad { color: var(--danger); }
-.link { flex: 0 0 14px; align-self: center; height: 1px; background: var(--border); }
-.gate { flex: 0 0 auto; align-self: center; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 4px; }
-.gate .post { width: 1px; height: 20px; background: var(--border); }
-.gate .chip { font-size: 13px; font-weight: 500; text-align: center; line-height: 1.3; padding: 6px 10px; border-radius: 6px;
-              border: 1px dashed var(--border); color: var(--fg-muted); background: var(--canvas); max-width: 112px; }
-.gate.open .chip { border: 1px solid var(--attention-muted); background: var(--attention-subtle); color: var(--attention); }
+/* Approval gates: a strip between the two rows, a chip before Rilascio */
+.gate-strip { display: flex; align-items: center; gap: 12px; color: var(--fg-muted); font-size: 14px; font-weight: 500; }
+.gate-strip::before, .gate-strip::after { content: ""; flex: 1; border-top: 1px dashed var(--border); }
+.gate-strip .chip, .gate .chip { padding: 8px 14px; border-radius: 8px; border: 1px dashed var(--border); background: var(--canvas);
+                                 text-align: center; line-height: 1.35; }
+.gate { display: flex; align-items: center; padding: 0 8px; }
+.gate .chip { font-size: 13px; font-weight: 500; color: var(--fg-muted); max-width: 120px; }
+.gate::before, .gate::after { content: ""; width: 10px; border-top: 1px solid var(--border); }
+.open .chip { border: 1px solid var(--attention-muted); background: var(--attention-subtle); color: var(--attention); }
+
+/* Fonti + nuovo ticket */
+.sources { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.src { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid var(--border);
+       border-radius: 8px; background: var(--canvas); font-size: 14px; }
+.src .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-muted); flex: none; }
+.src.on .dot { background: var(--success); }
+.src .acc { color: var(--fg-muted); font-size: 13px; }
+.panel { margin-top: 12px; padding: 20px; border: 1px solid var(--border); border-radius: 8px; background: var(--canvas-subtle); max-width: 720px; }
+.panel h3 { margin: 0 0 6px; font-size: 16px; }
+.panel ol { margin: 6px 0 14px; padding-left: 20px; font-size: 14px; }
+.panel ol li { margin: 2px 0; }
+.field { display: grid; gap: 4px; margin-bottom: 12px; }
+.field label { font-size: 13px; font-weight: 600; }
+.field .hint { font-size: 12px; color: var(--fg-muted); }
+.field input, .field textarea, .field select { font: inherit; font-size: 14px; padding: 6px 12px; line-height: 22px; border: 1px solid var(--border);
+       border-radius: 6px; background: var(--canvas); color: var(--fg); width: 100%; }
+.field textarea { min-height: 110px; resize: vertical; }
+.field input:focus, .field textarea:focus, .field select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.msg { font-size: 14px; margin-top: 10px; }
+.msg.ok { color: var(--success); } .msg.err { color: var(--danger); }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+.acts .btn { font-size: 14px; }
+.acts .link-btn { all: unset; cursor: pointer; color: var(--accent); font-size: 14px; font-weight: 500; }
+.acts .link-btn:hover { text-decoration: underline; }
+.acts .link-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.note { width: 100%; display: grid; gap: 8px; margin-top: 12px; }
+.note textarea { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px;
+                 background: var(--canvas); color: var(--fg); min-height: 90px; resize: vertical; width: 100%; }
+.note textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.plan-full { margin-top: 12px; padding: 14px 16px; background: var(--canvas); border: 1px solid var(--attention-muted);
+             border-radius: 8px; display: grid; grid-template-columns: 110px 1fr; gap: 8px 14px; font-size: 14px; }
+.plan-full .k { color: var(--fg-muted); font-size: 13px; font-weight: 600; }
+.plan-full ol { margin: 0; padding-left: 18px; }
+.act-err { color: var(--danger); font-size: 13px; width: 100%; }
+h2 .btn { margin-left: auto; font-size: 13px; padding: 3px 12px; }
 
 /* Ticket + attività */
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
@@ -192,11 +237,12 @@ details.audit summary { cursor: pointer; font-size: 15px; font-weight: 600; padd
 .tok-err { color: var(--danger); font-size: 13px; margin: -6px 0 12px; }
 @media (max-width: 1000px) {
   .cols { grid-template-columns: 1fr; }
-  .line { flex-direction: column; overflow: visible; }
-  .station { min-width: 0; }
+  .lane-row, .lane-row.r2 { grid-template-columns: 1fr; }
+  .arrow { height: 24px; } .arrow svg { transform: rotate(90deg); }
+  .station { min-height: 0; }
   .station.idle .bar, .station.idle .st-foot { display: none; }
-  .link { flex: 0 0 10px; width: 1px; height: 10px; align-self: center; }
-  .gate { flex-direction: row; } .gate .post { width: 20px; height: 1px; } .gate .chip { max-width: none; }
+  .gate { flex-direction: column; padding: 6px 0; } .gate::before, .gate::after { width: 0; height: 8px; border-top: 0; border-left: 1px solid var(--border); }
+  .gate .chip { max-width: none; }
 }
 @media (max-width: 640px) {
   main, header { padding: 0 16px; } header { padding-top: 12px; padding-bottom: 12px; }
@@ -238,6 +284,32 @@ details.audit summary { cursor: pointer; font-size: 15px; font-weight: 600; padd
   <main>
     <div id="banner"></div>
 
+    <section aria-labelledby="h-src">
+      <h2 id="h-src">Fonti dei ticket</h2>
+      <div class="sources" id="sources"></div>
+      <div id="gmail-panel" class="panel" hidden>
+        <h3>Collega Gmail</h3>
+        <p class="sub">Gli agenti leggono le mail in sola lettura: niente viene segnato come letto, spostato o cancellato.</p>
+        <ol>
+          <li>Attiva la <a href="https://myaccount.google.com/signinoptions/two-step-verification" target="_blank" rel="noopener">verifica in due passaggi</a> sull'account Google.</li>
+          <li>Crea una <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">password per le app</a> (nome: "Ticket Agency").</li>
+          <li>Incolla qui le 16 lettere. Non serve la password normale.</li>
+        </ol>
+        <form id="gmail-form" autocomplete="off">
+          <div class="field"><label for="g-user">Indirizzo Gmail</label><input id="g-user" type="email" required placeholder="assistenza@azienda.it"></div>
+          <div class="field"><label for="g-pass">Password per le app</label><input id="g-pass" type="password" required minlength="8" placeholder="abcd efgh ijkl mnop"></div>
+          <div class="field"><label for="g-query">Quali mail sono ticket</label><input id="g-query" value="label:ticket newer_than:7d">
+            <span class="hint">Stessa sintassi della ricerca Gmail. Es. <code>label:ticket</code> o <code>to:assistenza@azienda.it</code>.</span></div>
+          <div class="actions">
+            <button type="button" class="btn" id="g-test">Prova</button>
+            <button type="submit" class="btn btn-primary" id="g-save">Salva e collega</button>
+            <button type="button" class="btn" id="g-cancel">Annulla</button>
+          </div>
+          <div class="msg" id="g-msg" role="status" aria-live="polite"></div>
+        </form>
+      </div>
+    </section>
+
     <section aria-labelledby="h-yours">
       <h2 id="h-yours">Tocca a te <span class="count" id="yours-count"></span></h2>
       <div id="yours"></div>
@@ -250,7 +322,22 @@ details.audit summary { cursor: pointer; font-size: 15px; font-weight: 600; padd
 
     <section class="cols">
       <div>
-        <h2>Ticket <span class="count" id="tk-count"></span></h2>
+        <h2>Ticket <span class="count" id="tk-count"></span>
+          <button class="btn" id="new-btn" aria-expanded="false" aria-controls="new-panel">＋ Nuovo ticket</button></h2>
+        <div id="new-panel" class="panel" hidden style="margin: 0 0 14px">
+          <h3>Nuovo ticket</h3>
+          <p class="sub">Va subito allo smistamento e, se è una modifica al codice, al pianificatore. Funziona anche ad agenzia ferma.</p>
+          <form id="new-form">
+            <div class="field"><label for="n-title">Titolo</label><input id="n-title" required minlength="3" maxlength="300" placeholder="Il totale della fattura è arrotondato male"></div>
+            <div class="field"><label for="n-body">Descrizione</label><textarea id="n-body" maxlength="8000" placeholder="Cosa succede, dove, come riprodurlo, messaggio di errore…"></textarea></div>
+            <div class="field"><label for="n-repo">Repo</label><select id="n-repo"></select></div>
+            <div class="actions">
+              <button type="submit" class="btn btn-primary" id="n-send">Invia agli agenti</button>
+              <button type="button" class="btn" id="n-cancel">Annulla</button>
+            </div>
+            <div class="msg" id="n-msg" role="status" aria-live="polite"></div>
+          </form>
+        </div>
         <div class="tabs" role="tablist" id="tabs"></div>
         <div class="card"><table>
           <thead><tr><th>Ticket</th><th class="hide-s">Repo</th><th>Priorità</th><th>Stato</th><th class="hide-s">Aggiornato</th></tr></thead>
@@ -402,26 +489,71 @@ function renderBanner(d) {
 }
 
 /* ---------- Tocca a te ---------- */
+let pianiAperti = new Set(), modo = {}, erroriAz = {};
+function pianoCompleto(p) {
+  return `<div class="plan-full">
+    <div class="k">Causa</div><div>${esc(p.root_cause)}</div>
+    <div class="k">Passi</div><div><ol>${(p.steps || []).map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>
+    <div class="k">File</div><div class="mono">${esc((p.elements || []).join(", ") || "—")}</div>
+    <div class="k">Rischio</div><div>${RISCHIO[p.risk] || "—"}${p.schema_change ? " · ⚠️ modifica allo schema DB" : ""}</div>
+    <div class="k">Da verificare</div><div>${(p.tests || []).map(esc).join("<br>") || "—"}</div>
+    <div class="k">Ripristino</div><div>${esc(p.rollback || "—")}</div>
+    ${p.base_sha ? `<div class="k">Letto al commit</div><div class="mono">${esc(String(p.base_sha).slice(0, 10))}</div>` : ""}
+  </div>`;
+}
+/* Buttons for what you can do on a ticket now. `dove` keeps ids unique (card vs. table row). */
+function azioni(t, dove) {
+  const id = t.id, b = (act, label, cls = "", conferma = false) =>
+    `<button class="btn ${cls}" data-act="${act}" data-id="${id}" data-where="${dove}"${conferma ? ' data-confirm="1"' : ""}>${label}</button>`;
+  let out = [];
+  if (modo[id] && modo[id].dove === dove) {
+    const edit = modo[id].act === "EDIT";
+    return `<div class="note">
+      <label class="sub" for="txt-${dove}-${id}">${edit ? "Cosa deve cambiare nel piano? Il pianificatore lo riscrive." : "Cosa non va? L'esecutore riparte da un nuovo piano con queste note."}</label>
+      <textarea id="txt-${dove}-${id}" maxlength="4000">${esc(modo[id].text || "")}</textarea>
+      <div class="acts" style="margin-top:0">
+        <button class="btn btn-primary" data-send="${modo[id].act}" data-id="${id}" data-where="${dove}">${edit ? "Rifai il piano" : "Respingi e ripianifica"}</button>
+        <button class="btn" data-cancel="${id}">Annulla</button></div>
+      ${erroriAz[id] ? `<div class="act-err">${esc(erroriAz[id])}</div>` : ""}</div>`;
+  }
+  switch (t.status) {
+    case "AWAITING_PLAN_OK":
+      out = [b("OK", "✅ Approva ed esegui", "btn-primary"), b("EDIT", "✏️ Chiedi modifiche"), b("SKIP", "Salta", "", true)];
+      break;
+    case "AWAITING_DEPLOY_OK":
+      out = [t.pr_url ? `<a class="btn" href="${safeUrl(t.pr_url)}" target="_blank" rel="noopener">Apri la PR ↗</a>` : "",
+             b("DEPLOY", "🚀 Unisci la PR", "btn-primary", true), b("REJECT", "↩ Respingi")];
+      break;
+    case "DEPLOYED": out = [b("ROLLBACK", "↩ Annulla il rilascio", "", true)]; break;
+    case "FAILED": case "REJECTED": case "ROLLED_BACK":
+      out = [b("EDIT", "✏️ Rifai il piano con una nota"), b("SKIP", "Chiudi", "", true)]; break;
+    case "TRIAGED": out = [b("SKIP", "Chiudi senza intervento", "", true)]; break;
+  }
+  out = out.filter(Boolean);
+  if (!out.length) return "";
+  return `<div class="acts">${out.join("")}${erroriAz[id] ? `<div class="act-err">${esc(erroriAz[id])}</div>` : ""}</div>`;
+}
 function renderYours(tickets) {
   const mine = tickets.filter(t => t.status === "AWAITING_PLAN_OK" || t.status === "AWAITING_DEPLOY_OK");
   $("#yours-count").textContent = mine.length || "";
   if (!mine.length) {
-    $("#yours").innerHTML = `<div class="all-clear"><b>✓</b>&nbsp;Nessuna approvazione in sospeso. Gli agenti ti scriveranno su Telegram quando serve.</div>`;
+    $("#yours").innerHTML = `<div class="all-clear"><b>✓</b>&nbsp;Nessuna approvazione in sospeso.</div>`;
     return;
   }
   $("#yours").innerHTML = `<div class="yours">${mine.map(t => {
-    const p = t.plan || {}, piano = t.status === "AWAITING_PLAN_OK";
+    const p = t.plan || {}, piano = t.status === "AWAITING_PLAN_OK", aperto = pianiAperti.has(t.id);
     const cosa = piano
       ? `${esc(p.chat_summary || p.root_cause || "")}<br><span class="tk-meta"><span class="repo">${esc(p.repo || t.product || "")}</span> · Rischio ${RISCHIO[p.risk] || "—"}${p.schema_change ? " · ⚠️ modifica allo schema DB" : ""} · ${plur((p.steps || []).length, "passo", "passi")}</span>`
-      : `Modifiche pronte, test superati. ${prLink(t.pr_url) || "<span class='tk-meta'>(modalità prova: nessuna PR)</span>"}<br><span class="tk-meta">DEPLOY unisce la PR in <span class="repo">${esc(p.repo || t.product || "")}</span>.</span>`;
-    const cmd = piano
-      ? `<code>OK ${t.id}</code> <code>EDIT ${t.id}: …</code> <code>SKIP ${t.id}</code>`
-      : `<code>DEPLOY ${t.id}</code> <code>REJECT ${t.id}: …</code>`;
+      : `Modifiche pronte, test superati. ${prLink(t.pr_url) || "<span class='tk-meta'>(modalità prova: nessuna PR)</span>"}<br><span class="tk-meta">Unire la PR la porta su <span class="repo">${esc(p.repo || t.product || "")}</span>.</span>`;
+    const tg = piano ? `OK ${t.id}` : `DEPLOY ${t.id}`;
     return `<article class="ask">
       <div class="kind">${piano ? "Approva il piano" : "Approva l'unione della PR"} · #${t.id}</div>
       <div class="title">${esc(t.title)}</div>
       <div class="what">${cosa}</div>
-      <div class="reply">Rispondi su Telegram: ${cmd}</div>
+      ${p.root_cause ? `<button class="link-btn more" style="margin-top:8px" data-plan="${t.id}" aria-expanded="${aperto}">${aperto ? "Nascondi il piano" : "Leggi il piano completo"}</button>` : ""}
+      ${aperto && p.root_cause ? pianoCompleto(p) : ""}
+      ${azioni(t, "card")}
+      <div class="reply">Anche da Telegram: <code>${tg}</code></div>
     </article>`; }).join("")}</div>`;
 }
 
@@ -449,22 +581,101 @@ function station(a, i, c) {
       ${q != null ? `<span>In coda <b>${q}</b></span>` : ""}</div>
   </div>`;
 }
-function gate(label, n) {
-  return `<div class="gate ${n ? "open" : ""}" title="Serve la tua approvazione su Telegram">
-    <div class="post"></div><div class="chip">✋ ${label}${n ? `<br>${n} in attesa` : ""}</div><div class="post"></div></div>`;
-}
+const ARROW = `<div class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>`;
 function renderLine(agents, c) {
   const by = Object.fromEntries(agents.map(a => [a.name, a]));
-  const order = ["intake", "triage", "planner", "G1", "executor", "tester", "G2", "deployer"];
-  let i = 0, html = [];
-  order.forEach((k, idx) => {
-    if (idx) html.push(`<div class="link"></div>`);
-    if (k === "G1") html.push(gate("Tuo OK al piano", c.AWAITING_PLAN_OK || 0));
-    else if (k === "G2") html.push(gate("Tuo OK alla PR", c.AWAITING_DEPLOY_OK || 0));
-    else html.push(station(by[k], i++, c));
-  });
-  $("#line").innerHTML = html.join("");
+  const st = (k, i) => station(by[k], i, c);
+  const n1 = c.AWAITING_PLAN_OK || 0, n2 = c.AWAITING_DEPLOY_OK || 0;
+  $("#line").innerHTML = `
+    <div><div class="lane-h">Preparazione</div>
+      <div class="lane-row">${st("intake", 0)}${ARROW}${st("triage", 1)}${ARROW}${st("planner", 2)}</div></div>
+    <div class="gate-strip ${n1 ? "open" : ""}" title="Serve la tua approvazione su Telegram">
+      <span class="chip">✋ Tuo OK al piano${n1 ? ` · ${n1} in attesa` : ""}</span></div>
+    <div><div class="lane-h">Lavoro sul codice</div>
+      <div class="lane-row r2">${st("executor", 3)}${ARROW}${st("tester", 4)}
+        <div class="gate ${n2 ? "open" : ""}" title="Serve la tua approvazione su Telegram"><span class="chip">✋ Tuo OK alla PR${n2 ? `<br>${n2} in attesa` : ""}</span></div>
+        ${st("deployer", 5)}</div></div>`;
 }
+
+/* ---------- Fonti ---------- */
+let gmailAperto = false;
+function renderSources(list, repos) {
+  const html = (list || []).map(s => {
+    const stato = s.connected ? (s.account ? esc(s.account) : "attiva") : "non collegata";
+    let btn = "";
+    if (s.kind === "gmail" && !s.connected) btn = `<button class="btn" data-src="gmail-open">Collega Gmail</button>`;
+    else if (s.kind === "gmail" && s.editable) btn = `<button class="btn" data-src="gmail-off">Scollega</button>`;
+    else if (s.kind === "gmail") btn = `<span class="acc">(da .env)</span>`;
+    return `<div class="src ${s.connected ? "on" : ""}"><span class="dot"></span><b>${esc(s.name)}</b>
+      <span class="acc">${stato}${s.query && s.connected ? ` · <code>${esc(s.query)}</code>` : ""}</span>${btn}</div>`;
+  }).join("");
+  $("#sources").innerHTML = html;
+  const sel = $("#n-repo"), cur = sel.value;
+  const keys = Object.keys(repos || {});
+  const opts = `<option value="">Lascia decidere allo smistamento</option>` +
+    keys.map(k => `<option value="${esc(k)}">${esc(k)}${repos[k].description ? " — " + esc(repos[k].description) : ""}</option>`).join("") +
+    `<option value="IT">IT (non è codice)</option>`;
+  if (sel.dataset.keys !== keys.join(",")) { sel.innerHTML = opts; sel.dataset.keys = keys.join(","); sel.value = cur; }
+}
+function gmailForm() {
+  return { user: $("#g-user").value.trim(), password: $("#g-pass").value, query: $("#g-query").value.trim() };
+}
+async function post(path, body, method = "POST") {
+  const r = await fetch(path, { method, headers: { "X-Dashboard-Token": token, "Content-Type": "application/json" },
+                                body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401) { mostraLogin(true); throw new Error("accesso negato"); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const d = data.detail;
+    throw new Error(typeof d === "string" ? d : "Controlla i campi: alcuni sono vuoti o troppo corti.");
+  }
+  return data;
+}
+function msg(el, text, ok) { el.textContent = text; el.className = "msg " + (ok ? "ok" : "err"); }
+$("#gmail-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const b = $("#g-save"); b.disabled = true; msg($("#g-msg"), "Collego…", true);
+  try {
+    const r = await post("/api/sources/gmail", gmailForm());
+    msg($("#g-msg"), `Collegata. ${plur(r.matches, "mail trovata", "mail trovate")} con questa ricerca.`, true);
+    $("#g-pass").value = "";
+    setTimeout(() => { $("#gmail-panel").hidden = true; gmailAperto = false; }, 1500);
+    aggiorna();
+  } catch (err) { msg($("#g-msg"), err.message, false); }
+  finally { b.disabled = false; }
+});
+$("#g-test").onclick = async () => {
+  if (!$("#gmail-form").reportValidity()) return;
+  const b = $("#g-test"); b.disabled = true; msg($("#g-msg"), "Provo l'accesso…", true);
+  try {
+    const r = await post("/api/sources/gmail/test", gmailForm());
+    msg($("#g-msg"), `Accesso riuscito: ${plur(r.matches, "mail corrisponde", "mail corrispondono")} alla ricerca.`, true);
+  } catch (err) { msg($("#g-msg"), err.message, false); }
+  finally { b.disabled = false; }
+};
+$("#g-cancel").onclick = () => { $("#gmail-panel").hidden = true; gmailAperto = false; };
+
+/* ---------- Nuovo ticket ---------- */
+function apriNuovo(aperto) {
+  $("#new-panel").hidden = !aperto; $("#new-btn").setAttribute("aria-expanded", aperto);
+  if (aperto) { $("#n-msg").textContent = ""; $("#n-title").focus(); }
+}
+$("#new-btn").onclick = () => apriNuovo($("#new-panel").hidden);
+$("#n-cancel").onclick = () => apriNuovo(false);
+$("#new-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const b = $("#n-send"); b.disabled = true;
+  try {
+    const r = await post("/api/tickets", { title: $("#n-title").value.trim(), body: $("#n-body").value.trim(),
+                                           repo: $("#n-repo").value || null });
+    msg($("#n-msg"), `Ticket #${r.id} creato: lo smistamento parte adesso.`, true);
+    $("#n-title").value = ""; $("#n-body").value = "";
+    filtro = "attivi"; aperti.add(r.id);
+    aggiorna();
+    setTimeout(() => apriNuovo(false), 2000);
+  } catch (err) { msg($("#n-msg"), err.message, false); }
+  finally { b.disabled = false; }
+});
 
 /* ---------- Ticket ---------- */
 function renderTabs(tickets) {
@@ -511,6 +722,7 @@ function renderTickets(tickets) {
         <div class="k">Ripristino</div><div>${esc(p.rollback)}</div>` : ""}
       ${t.pr_url ? `<div class="k">Pull request</div><div>${prLink(t.pr_url)}</div>` : ""}
       ${t.feedback ? `<div class="k">Note / ultimo errore</div><div>${lungo("f" + t.id, t.feedback)}</div>` : ""}
+      ${azioni(t, "row") ? `<div class="k">Azioni</div><div>${azioni(t, "row")}</div>` : ""}
     </div></td></tr>`;
     return row; }).join("");
 }
@@ -533,7 +745,38 @@ function renderAudit(audit) {
     ${a.detail ? `<div class="res">${esc(a.detail)}</div>` : ""}</div></li>`).join("") || `<li class="empty">Registro vuoto.</li>`;
 }
 
-document.addEventListener("click", e => {
+document.addEventListener("click", async e => {
+  const src = e.target.closest("[data-src]");
+  if (src && src.dataset.src === "gmail-open") { gmailAperto = true; $("#gmail-panel").hidden = false; $("#g-msg").textContent = ""; $("#g-user").focus(); return; }
+  if (src && src.dataset.src === "gmail-off") {
+    if (src.dataset.armed) { await post("/api/sources/gmail", null, "DELETE").catch(err => alertBanner(err.message)); aggiorna(); }
+    else { src.dataset.armed = "1"; src.textContent = "Sicuro?"; setTimeout(() => { delete src.dataset.armed; src.textContent = "Scollega"; }, 4000); }
+    return;
+  }
+  const planBtn = e.target.closest("[data-plan]");
+  if (planBtn) { const id = +planBtn.dataset.plan; pianiAperti.has(id) ? pianiAperti.delete(id) : pianiAperti.add(id); renderYours(dati.tickets); return; }
+  const cancel = e.target.closest("[data-cancel]");
+  if (cancel) { delete modo[+cancel.dataset.cancel]; delete erroriAz[+cancel.dataset.cancel]; ridisegna(); return; }
+  const send = e.target.closest("[data-send]");
+  if (send) {
+    const id = +send.dataset.id, text = ($(`#txt-${send.dataset.where}-${id}`)?.value || "").trim();
+    if (!text) { erroriAz[id] = "Scrivi cosa cambiare."; modo[id].text = text; ridisegna(); return; }
+    await esegui(id, send.dataset.send, text, send);
+    return;
+  }
+  const actBtn = e.target.closest("[data-act]");
+  if (actBtn) {
+    const id = +actBtn.dataset.id, act = actBtn.dataset.act;
+    if (act === "EDIT" || act === "REJECT") { modo[id] = { act, dove: actBtn.dataset.where, text: "" }; delete erroriAz[id]; ridisegna();
+      $(`#txt-${actBtn.dataset.where}-${id}`)?.focus(); return; }
+    if (actBtn.dataset.confirm && !actBtn.dataset.armed) {
+      actBtn.dataset.armed = "1"; const prima = actBtn.innerHTML; actBtn.textContent = "Sicuro? Clicca di nuovo";
+      setTimeout(() => { if (actBtn.isConnected) { delete actBtn.dataset.armed; actBtn.innerHTML = prima; } }, 4000);
+      return;
+    }
+    await esegui(id, act, null, actBtn);
+    return;
+  }
   const tab = e.target.closest(".tab");
   if (tab) { filtro = tab.dataset.f; try { sessionStorage.setItem("dash_filter", filtro); } catch {} if (dati) renderTickets(dati.tickets); return; }
   const more = e.target.closest(".more");
@@ -543,11 +786,27 @@ document.addEventListener("click", e => {
   if (dati) renderTickets(dati.tickets);
 });
 
-async function aggiorna() {
+async function esegui(id, act, text, btn) {
+  btn.disabled = true;
+  try {
+    await post(`/api/tickets/${id}/action`, { action: act, text });
+    delete modo[id]; delete erroriAz[id];
+  } catch (err) { erroriAz[id] = err.message; if (modo[id]) modo[id].text = text; }
+  await aggiorna(true);
+}
+document.addEventListener("input", e => {  // keep a half-written note across refreshes
+  const m = /^txt-\w+-(\d+)$/.exec(e.target.id || "");
+  if (m && modo[+m[1]]) modo[+m[1]].text = e.target.value;
+});
+function ridisegna() { if (dati) { renderYours(dati.tickets); renderTickets(dati.tickets); } }
+async function aggiorna(forza = false) {
   try {
     dati = await api("/api/dashboard");
-    renderAgency(dati.agency || {}); renderBanner(dati);
-    renderYours(dati.tickets); renderLine(dati.agents, dati.counts); renderTickets(dati.tickets);
+    renderAgency(dati.agency || {}); renderBanner(dati); renderSources(dati.sources, dati.repos);
+    // While you are typing a note, the 5-second refresh leaves the cards and table alone.
+    const scrivendo = Object.keys(modo).length && document.activeElement?.tagName === "TEXTAREA";
+    if (forza || !scrivendo) { renderYours(dati.tickets); renderTickets(dati.tickets); }
+    renderLine(dati.agents, dati.counts);
     renderRuns(dati.runs); renderAudit(dati.audit);
     $("#updated").textContent = "· aggiornato alle " + ora(dati.generated_at);
   } catch (e) { $("#updated").textContent = "· non raggiungibile: " + e.message; }

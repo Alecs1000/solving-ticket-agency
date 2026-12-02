@@ -96,11 +96,33 @@ class GmailSource:
         # Kept in memory; after a restart the store's seen-message table dedupes.
         self.last_uid = 0
 
+    def _open(self):
+        conn = self._connect()
+        conn.login(self.user, self.app_password.replace(" ", ""))
+        # Search "All Mail" so archived threads still count; its name is localized.
+        _, boxes = conn.list()
+        box = next((m.group(1).decode() for b in boxes if (m := _ALL_MAIL.search(b))), "INBOX")
+        conn.select(box, readonly=True)
+        return conn
+
+    def test(self) -> int:
+        """Log in and run the search; return how many mails match. Reads nothing else."""
+        conn = None
+        try:
+            conn = self._open()
+            _, data = conn.uid("SEARCH", "X-GM-RAW", '"' + self.query.replace('"', '\\"') + '"')
+            return len((data[0] or b"").split())
+        finally:
+            if conn is not None:
+                try:
+                    conn.logout()
+                except Exception:
+                    pass
+
     def fetch(self) -> list[RawTicket]:
         conn = self._connect()
         try:
             conn.login(self.user, self.app_password.replace(" ", ""))
-            # Search "All Mail" so archived threads still count; its name is localized.
             _, boxes = conn.list()
             box = next((m.group(1).decode() for b in boxes if (m := _ALL_MAIL.search(b))), "INBOX")
             conn.select(box, readonly=True)

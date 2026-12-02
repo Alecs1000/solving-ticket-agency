@@ -69,7 +69,10 @@ class Pipeline:
                         replies += 1
                         self._reply_arrived(tid, t)
                 box["summary"] = f"{new} nuovi ticket" + (f" · {replies} risposte" if replies else "")
+        return self.process_new(agenda, quiet)
 
+    def process_new(self, agenda: str | None = None, quiet: bool = False) -> list[int]:
+        """Triage every NEW ticket, send the digest, plan the automatable ones."""
         rows, to_plan = [], []
         for row in self.store.by_status(Status.NEW):
             with self._run("triage", f"Smistamento #{row['id']} {row['title']}", row["id"]) as box:
@@ -87,6 +90,15 @@ class Pipeline:
         for ticket_id in to_plan:
             self.plan(ticket_id)
         return to_plan
+
+    def add_manual(self, title: str, body: str, repo: str | None = None, source: str = "manual") -> int:
+        """A ticket typed in the dashboard / Telegram / posted by another program.
+        Only stored here; call process_new() to triage and plan it."""
+        from datetime import datetime, timezone
+        ext = f"{source}-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S%f')}"
+        hint = repo if repo and (repo in self.repos.repos or repo == "IT") else None
+        _, tid = self.store.ingest(source, ext, title.strip()[:300], (body or title).strip()[:8000], hint)
+        return tid
 
     def cycle(self) -> list[int]:
         """One automatic poll (Agency loop)."""
