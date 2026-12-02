@@ -18,7 +18,7 @@ A web dashboard shows what every agent is doing and has a **Start / Stop** butto
 You need: [Docker Desktop](https://www.docker.com/products/docker-desktop/) and [Git](https://git-scm.com/download/win).
 
 ```powershell
-git clone https://github.com/<owner>/solving-ticket-agency.git
+git clone https://github.com/Alecs1000/solving-ticket-agency.git
 cd solving-ticket-agency
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 ```
