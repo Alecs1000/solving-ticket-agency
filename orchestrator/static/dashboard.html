@@ -511,10 +511,10 @@ function renderAgency(ag) {
   const on = ag.running, b = $("#toggle");
   $("#power").className = "power" + (on ? " on" : "");
   $("#power-lbl").textContent = on ? "Agenzia in funzione" : "Agenzia ferma";
-  let info = on ? `avviata ${fa(ag.since)}` : (ag.since ? `fermata ${fa(ag.since)}` : "premi Avvia per iniziare");
-  if (on && ag.busy) info += " · sta lavorando ora";
-  else if (on && ag.next_poll_at) info += ` · prossimo controllo ${fa(ag.next_poll_at)}`;
+  // Stopped: the label says it all. Running: only what is useful (working now / next check).
+  const info = !on ? "" : ag.busy ? "sta lavorando" : ag.next_poll_at ? `prossimo controllo ${fa(ag.next_poll_at)}` : "";
   $("#power-info").textContent = info;
+  $("#power-info").hidden = !info;
   b.disabled = false;
   if (confermaStop) return;  // keep the "Conferma" state while it is showing
   b.className = "btn btn-lg " + (on ? "btn-danger" : "btn-primary");
