@@ -13,14 +13,15 @@ tokens or app passwords yourself and never ask for them to be pasted into the ch
    - Windows: `powershell -ExecutionPolicy Bypass -File scripts\install.ps1`
    - macOS/Linux: `sh scripts/install.sh`
    It creates `.env` (random `DASHBOARD_TOKEN`) and `config/repos.yaml`, builds and starts the container.
-3. Ask which GitHub repos the agents may work on; write them in `config/repos.yaml`
-   (key, url, branch, a one-line description triage can use, test command). Check each test command
+3. Ask which GitHub repos the agents may work on (and which are read-only context); write them in
+   `config/repos.yaml` (key, url, branch, description triage can use, test command, `mode: fix|context`),
+   or let the person add them from the dashboard Repo tab. Check each test command
    can run inside the image (Python, Node, git are installed; anything else needs a Dockerfile change).
 4. **(person)** Claude login for the agents: tell them to type `! claude setup-token` in this session,
    log in with the Claude subscription in the browser, and put the token in `.env` as
    `CLAUDE_CODE_OAUTH_TOKEN=` themselves.
-5. **(person)** GitHub: fine-grained token limited to those repos, permissions Contents + Pull requests
-   (read and write), into `.env` as `GH_TOKEN=`.
+5. **(person)** GitHub: dashboard → Repo → **Connetti GitHub** (device code at github.com/login/device),
+   or a fine-grained token (Contents + Pull requests read/write) into `.env` as `GH_TOKEN=`.
 6. Optional **(person)**: Telegram bot (@BotFather → `TG_BOT_TOKEN`, then `python scripts/tg_smoke.py`
    inside the container for `TG_CHAT_ID`); Gmail via the dashboard (Fonti → Collega Gmail, app password).
 7. Keep `DRY_RUN=true` for the first run. `docker compose up -d`, open http://127.0.0.1:8000/dashboard,

@@ -10,6 +10,10 @@
 - "Note e ticket" page: entries saved as Markdown notes in `data/vault/Tickets/<date>/` (Obsidian vault);
   problema / da_fare go to the agents, nota only kept; agents write progress into the note front matter.
   Telegram `NEW` also creates a note. `CLAUDE.md` describes the setup on a new PC.
+- "Repo" tab: **Connetti GitHub** (gh device flow, login kept in `data/gh`), add / edit / remove repos
+  (written to `config/repos.yaml`, picked from the account's repo list). Per repo `mode`: `fix` or
+  `context` (read-only, planner/executor get it via `--add-dir`, never assigned tickets).
+- SQLite: all statements serialized on one lock (`_LockedConnection`); fixes a lastrowid race between threads.
 - **To do: app error capture.** PCSoft's error catching is gone. To evaluate: Sentry free tier (SDKs for
   JS/TS, Python, .NET, mobile; agency polls the Sentry API, no public URL), own `POST /api/errors`
   (needs a tunnel), or GitHub Issues. Any of them can create tickets through `POST /api/tickets`.

@@ -2,6 +2,7 @@
 Tests are run afterwards by the pipeline (the repo's own test command), not here:
 Bash stays off because ticket text is untrusted input."""
 from agents.llm import RunOptions, Runner
+from agents.planner import context_prompt
 
 SYSTEM = (
     "You apply an approved execution plan to the repo in the working directory. "
@@ -45,11 +46,13 @@ TOOLS = ["Read", "Edit", "Write", "Grep", "Glob", "Task"]
 DENY = ["Bash", "WebFetch", "WebSearch"]
 
 
-def execute(runner: Runner, ticket: dict, plan: dict, workdir: str, fix_notes: str | None = None) -> dict:
+def execute(runner: Runner, ticket: dict, plan: dict, workdir: str, fix_notes: str | None = None,
+            context=None) -> dict:
     prompt = f"Ticket #{ticket['id']}: {ticket['title']}\n\nApproved plan:\n{plan}\n"
     if fix_notes:
         prompt += f"\nThe repo's tests failed on the previous attempt. Fix this (test output):\n{fix_notes}\n"
+    prompt += context_prompt(context)
     return runner.run(prompt, RunOptions(
         system=SYSTEM, json_schema=SCHEMA, effort="high", cwd=workdir,
-        allowed_tools=TOOLS, disallowed_tools=DENY, agents=SUBAGENTS,
+        allowed_tools=TOOLS, disallowed_tools=DENY, agents=SUBAGENTS, add_dirs=[str(d) for _, d in context or []],
     ))

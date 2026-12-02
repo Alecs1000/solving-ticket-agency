@@ -1,9 +1,11 @@
 # SolvingTicketAgency: orchestrator + Claude Code CLI + git + GitHub CLI in one image.
+# GH_CONFIG_DIR in the data volume: "Connetti GitHub" in the dashboard survives restarts.
 FROM python:3.12-slim
 
 ARG NODE_MAJOR=22
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
-    DISABLE_AUTOUPDATER=1 GIT_TERMINAL_PROMPT=0
+    DISABLE_AUTOUPDATER=1 GIT_TERMINAL_PROMPT=0 \
+    GH_CONFIG_DIR=/app/data/gh
 
 # git, GitHub CLI, Node.js (for Claude Code)
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gnupg git \

@@ -16,6 +16,8 @@ from collectors.gmail import GmailSource
 from orchestrator.agency import Agency
 from orchestrator import reply_parser
 from orchestrator.config import Settings
+from orchestrator.github_auth import GitHubAuth
+from orchestrator.repos import KEY, Repo, save_repos
 from orchestrator.dispatcher import Dispatcher
 from orchestrator.pipeline import Pipeline
 from orchestrator.sources import DEFAULT_QUERY, build_sources, describe, gmail_error
@@ -61,6 +63,15 @@ class NoteAction(BaseModel):
     action: str = Field(pattern="^(send|close|reopen)$")
 
 
+class RepoForm(BaseModel):
+    key: str = Field(min_length=1, max_length=40)
+    url: str = Field(min_length=8, max_length=300)
+    branch: str = Field(default="main", min_length=1, max_length=100)
+    description: str = Field(default="", max_length=500)
+    test: str = Field(default="", max_length=500)
+    mode: str = Field(default="fix", pattern="^(fix|context)$")
+
+
 class GmailForm(BaseModel):
     user: str = Field(min_length=3, max_length=200)
     password: str = Field(min_length=8, max_length=100)
@@ -69,7 +80,9 @@ class GmailForm(BaseModel):
 
 def create_app(settings: Settings, store: Store, pipeline: Pipeline, dashboard_token: str,
                poller: TelegramPoller | None = None, agency: Agency | None = None,
-               gmail_factory=GmailSource, sources_root: Path = ROOT, submit=_thread) -> FastAPI:
+               gmail_factory=GmailSource, sources_root: Path = ROOT, submit=_thread,
+               github: GitHubAuth | None = None) -> FastAPI:
+    github = github or GitHubAuth()
     agency = agency or Agency(store, pipeline, settings.poll_minutes)
     # The dashboard's approve / edit / merge buttons go through the same code as Telegram replies,
     # so the human-only gates and the state machine apply unchanged. The dashboard token is the proof
@@ -106,7 +119,7 @@ def create_app(settings: Settings, store: Store, pipeline: Pipeline, dashboard_t
         snap = dashboard_snapshot(store)
         snap["agency"] = agency.status()
         snap["sources"] = describe(store, pipeline.sources)
-        snap["repos"] = {k: {"url": r.url, "branch": r.branch, "description": r.description}
+        snap["repos"] = {k: {"url": r.url, "branch": r.branch, "description": r.description, "mode": r.mode}
                          for k, r in pipeline.repos.repos.items()}
         return snap
 
@@ -200,6 +213,78 @@ def create_app(settings: Settings, store: Store, pipeline: Pipeline, dashboard_t
         store._notify(tid)
         agency.process_now()
         return {"ok": True, "ticket": tid}
+
+    # --- GitHub account ------------------------------------------------------------
+    @app.get("/api/github")
+    def github_status(x_dashboard_token: str | None = Header(default=None)):
+        check_token(x_dashboard_token)
+        return {**github.status(), "login_flow": github.poll()}
+
+    @app.post("/api/github/connect")
+    def github_connect(x_dashboard_token: str | None = Header(default=None)):
+        check_token(x_dashboard_token)
+        try:
+            return github.start()
+        except Exception as e:
+            raise HTTPException(502, str(e))
+
+    @app.delete("/api/github/connect")
+    def github_cancel(x_dashboard_token: str | None = Header(default=None)):
+        check_token(x_dashboard_token)
+        github.cancel()
+        return {"ok": True}
+
+    @app.post("/api/github/logout")
+    def github_logout(x_dashboard_token: str | None = Header(default=None)):
+        check_token(x_dashboard_token)
+        github.logout()
+        store.log(None, "dev", "github:logout")
+        return github.status()
+
+    @app.get("/api/github/repos")
+    def github_repos(x_dashboard_token: str | None = Header(default=None)):
+        check_token(x_dashboard_token)
+        try:
+            return github.list_repos()
+        except Exception as e:
+            raise HTTPException(502, f"Impossibile leggere le repo da GitHub: {e}")
+
+    # --- Repos the agents use ---------------------------------------------------------
+    def repo_list():
+        return [{"key": r.key, "url": r.url, "branch": r.branch, "description": r.description, "test": r.test,
+                 "mode": r.mode} for r in pipeline.repos.repos.values()]
+
+    @app.get("/api/repos")
+    def list_repos(x_dashboard_token: str | None = Header(default=None)):
+        check_token(x_dashboard_token)
+        return repo_list()
+
+    @app.post("/api/repos")
+    def save_repo(f: RepoForm, x_dashboard_token: str | None = Header(default=None)):
+        check_token(x_dashboard_token)
+        key = f.key.strip().lower()
+        if not KEY.match(key):
+            raise HTTPException(422, "Nome breve: solo minuscole, numeri, - e _ (es. portale).")
+        url = f.url.strip()
+        if not (url.startswith("https://") or url.startswith("git@")):
+            raise HTTPException(422, "L'indirizzo deve iniziare con https:// (es. https://github.com/org/repo.git).")
+        repos = dict(pipeline.repos.repos)
+        repos[key] = Repo(key, url, f.branch.strip(), f.description.strip(), f.test.strip(), f.mode)
+        save_repos(settings.repos_file, repos)
+        pipeline.repos.repos = repos
+        store.log(None, "dev", "repo:saved", f"{key} ({f.mode})")
+        return repo_list()
+
+    @app.delete("/api/repos/{key}")
+    def delete_repo(key: str, x_dashboard_token: str | None = Header(default=None)):
+        check_token(x_dashboard_token)
+        if key not in pipeline.repos.repos:
+            raise HTTPException(404, "repo non trovata")
+        repos = {k: r for k, r in pipeline.repos.repos.items() if k != key}
+        save_repos(settings.repos_file, repos)
+        pipeline.repos.repos = repos
+        store.log(None, "dev", "repo:removed", key)
+        return repo_list()
 
     # --- Ticket sources -----------------------------------------------------------
     def rebuild_sources():
