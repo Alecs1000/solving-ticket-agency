@@ -112,6 +112,8 @@ class Store:
         self.lock = threading.RLock()
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
+        # Called with a ticket id after every status/field change (e.g. to update the vault note).
+        self.listeners: list = []
         cols = {r["name"] for r in self.conn.execute("PRAGMA table_info(tickets)")}
         if "pr_url" not in cols:  # databases created before the GitHub flow
             self.conn.execute("ALTER TABLE tickets ADD COLUMN pr_url TEXT")
@@ -193,6 +195,15 @@ class Store:
         )
         self.conn.commit()
         self.log(ticket_id, actor, f"{current}->{to}")
+        self._notify(ticket_id)
+
+    def _notify(self, ticket_id: int) -> None:
+        for fn in self.listeners:
+            try:
+                fn(ticket_id)
+            except Exception:  # a listener must never break the state machine
+                import logging
+                logging.getLogger(__name__).exception("ticket listener failed")
 
     def update_fields(self, ticket_id: int, actor: str, **fields) -> None:
         """Change data fields without a status change (e.g. a revised plan)."""
@@ -202,6 +213,7 @@ class Store:
             self.conn.execute(f"UPDATE tickets SET {sets}, updated_at = ? WHERE id = ?",
                               (*values.values(), _now(), ticket_id))
             self.log(ticket_id, actor, "updated", ",".join(values))
+        self._notify(ticket_id)
 
     @staticmethod
     def _encode(fields: dict) -> dict:

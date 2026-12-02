@@ -32,14 +32,16 @@ def to_ticket(source: str, path: Path) -> tuple[RawTicket, dict]:
     header = [f"{k.capitalize()}: {', '.join(map(str, v)) if isinstance(v, list) else v}"
               for k in META if (v := meta.get(k)) not in (None, "", [])]
     text = "\n".join(header) + ("\n\n" if header else "") + body
-    app = meta.get("app") or meta.get("product")
+    app = meta.get("repo") or meta.get("app") or meta.get("product")
     return RawTicket(source, ext_id, title, text[:MAX_BODY], str(app) if app else None), meta
 
 
 class ObsidianSource:
     def __init__(self, vault: str, folder: str = "Tickets", skip_status: tuple[str, ...] = ("closed",),
-                 name: str = "obsidian"):
+                 name: str = "obsidian", create: bool = False):
         self.root = Path(vault).expanduser() / folder
+        if create:  # the agency's own vault (data/vault): make it on first use
+            self.root.mkdir(parents=True, exist_ok=True)
         self.skip_status = {s.strip().lower() for s in skip_status if s.strip()}
         self.name = name
 
@@ -51,6 +53,8 @@ class ObsidianSource:
             if any(p.startswith(".") for p in path.relative_to(self.root).parts):
                 continue  # .obsidian, .trash
             ticket, meta = to_ticket(self.name, path)
+            if str(meta.get("type", "")).lower() == "nota":
+                continue  # plain notes are kept for people, not sent to the agents
             if str(meta.get("status", "")).lower() not in self.skip_status:
                 tickets.append(ticket)
         return tickets

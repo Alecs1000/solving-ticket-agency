@@ -37,6 +37,7 @@ def app(tmp_path, monkeypatch):
     monkeypatch.delenv("GMAIL_USER", raising=False)
     monkeypatch.delenv("FIXTURE_TICKETS", raising=False)
     monkeypatch.delenv("OBSIDIAN_VAULT", raising=False)
+    monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))
     store, wa = Store(":memory:"), ConsoleMessenger()
     pipe = Pipeline(store, wa, FakeRunner(), [], FakeWorkspace(tmp_path), FakeRepos(tmp_path / "r", test=""), True)
     agency = Agency(store, pipe)
@@ -76,7 +77,8 @@ def test_telegram_new_command(app):
     d = Dispatcher(store, wa, pipe, lambda fn, *a: fn(*a))
     d.handle_text("NEW Login lento nel portale\nDa stamattina il login impiega 30 secondi.")
     t = store.get(1)
-    assert (t["source"], t["title"]) == ("telegram", "Login lento nel portale")
+    assert (t["source"], t["title"]) == ("obsidian", "Login lento nel portale")  # saved as a vault note
+    assert list(pipe.notes.root.rglob("*Login lento nel portale.md"))
     assert "30 secondi" in t["body"]
     assert t["status"] == Status.AWAITING_PLAN_OK
     assert any("Ticket #1 created" in m for m in wa.sent)
@@ -96,14 +98,14 @@ def test_gmail_connect_flow(app):
     form = {"user": "me@gmail.com", "password": "abcd efgh ijkl mnop", "query": "label:assistenza"}
     assert client.post("/api/sources/gmail/test", headers=H, json=form).json() == {"ok": True, "matches": 4}
     assert client.post("/api/sources/gmail", headers=H, json=form).json()["ok"]
-    assert [s.name for s in pipe.sources] == ["gmail"] and pipe.sources[0].query == "label:assistenza"
+    assert [s.name for s in pipe.sources] == ["gmail", "obsidian"] and pipe.sources[0].query == "label:assistenza"
     listed = client.get("/api/sources", headers=H).json()
     assert listed[0]["connected"] and listed[0]["account"] == "me@gmail.com"
     assert "abcdefghijklmnop" not in client.get("/api/sources", headers=H).text
     assert "abcdefghijklmnop" not in client.get("/api/dashboard", headers=H).text
 
     assert client.delete("/api/sources/gmail", headers=H).json()["ok"]
-    assert pipe.sources == [] and store.kv_get("gmail_app_password") is None
+    assert [s.name for s in pipe.sources] == ["obsidian"] and store.kv_get("gmail_app_password") is None
 
 
 @pytest.fixture

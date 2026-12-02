@@ -38,6 +38,8 @@ class SlowRunner(FakeRunner):
 
 
 tmp = Path(tempfile.mkdtemp())
+os.environ["OBSIDIAN_VAULT"] = str(tmp / "vault")  # demo notes never land in your real vault
+(tmp / "vault" / "Tickets").mkdir(parents=True)
 store = Store(":memory:")
 pipe = Pipeline(store, ConsoleMessenger(), SlowRunner(), [FixtureSource(str(ROOT / "fixtures/tickets.json"))],
                 FakeWorkspace(tmp), FakeRepos(tmp / "repos", test=""), True)

@@ -34,6 +34,29 @@ class Pipeline:
         self.store, self.messenger, self.runner = store, messenger, runner
         self.sources, self.workspace, self.repos, self.dry_run = sources, workspace, repos, dry_run
         self.should_run: Callable[[], bool] = lambda: True  # the Agency swaps this in
+        self.notes = None  # NotesVault: tickets typed by people are saved there as notes
+
+    def watch_notes(self, notes) -> None:
+        """Keep each vault note's front matter in step with its ticket."""
+        self.notes = notes
+
+        def sync(ticket_id: int) -> None:
+            row = self.store.get(ticket_id)
+            if row is not None and row["source"] == notes.source_name:
+                notes.sync_ticket(row, json.loads(row["triage_json"] or "null"), json.loads(row["plan_json"] or "null"))
+        self.store.listeners.append(sync)
+
+    def add_note(self, title: str, body: str, type_: str, repo: str | None = None) -> tuple[dict, int | None]:
+        """Save a note in the vault; problema / da_fare also become tickets now (no polling wait)."""
+        from orchestrator.notes import AGENT_TYPES
+        hint = repo if repo and (repo in self.repos.repos or repo == "IT") else None
+        note = self.notes.create(title, body, type_, hint)
+        tid = None
+        if type_ in AGENT_TYPES:
+            t = self.notes.as_ticket(note["id"])
+            _, tid = self.store.ingest(t.source, t.ext_id, t.title, t.body, hint)
+            self.store._notify(tid)
+        return note, tid
 
     def _check(self) -> None:
         if not self.should_run():

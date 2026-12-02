@@ -29,6 +29,7 @@ class Agency:
         self._thread: threading.Thread | None = None
         self.next_poll_at: datetime | None = None
         self.busy = False
+        self._again = False  # a ticket arrived while a cycle was running: triage it right after
         self.last_error: str | None = None
         pipeline.should_run = lambda: not self._halt.is_set()
 
@@ -90,6 +91,7 @@ class Agency:
     # --- loop -------------------------------------------------------------------
     def _cycle(self, quiet: bool = True, read_sources: bool = True) -> None:
         if not self._cycle_lock.acquire(blocking=False):
+            self._again = True
             return
         self.busy = True
         try:
@@ -102,8 +104,11 @@ class Agency:
             self.last_error = str(e)[:500]
             log.exception("agency cycle failed")
         finally:
+            again, self._again = self._again, False
             self.busy = False
             self._cycle_lock.release()
+        if again and not self._halt.is_set():
+            self._cycle(quiet=True, read_sources=False)
 
     def _loop(self) -> None:
         while self.running and not self._halt.is_set():

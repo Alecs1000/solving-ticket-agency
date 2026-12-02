@@ -50,6 +50,17 @@ def _thread(fn, *args):
     threading.Thread(target=fn, args=args, daemon=True).start()
 
 
+class NewNote(BaseModel):
+    title: str = Field(min_length=3, max_length=200)
+    body: str = Field(default="", max_length=8000)
+    type: str = Field(pattern="^(problema|da_fare|nota)$")
+    repo: str | None = None
+
+
+class NoteAction(BaseModel):
+    action: str = Field(pattern="^(send|close|reopen)$")
+
+
 class GmailForm(BaseModel):
     user: str = Field(min_length=3, max_length=200)
     password: str = Field(min_length=8, max_length=100)
@@ -63,6 +74,10 @@ def create_app(settings: Settings, store: Store, pipeline: Pipeline, dashboard_t
     # The dashboard's approve / edit / merge buttons go through the same code as Telegram replies,
     # so the human-only gates and the state machine apply unchanged. The dashboard token is the proof
     # that a person pressed the button.
+    if pipeline.notes is None:
+        from orchestrator.sources import notes_vault
+        pipeline.watch_notes(notes_vault(sources_root))
+    notes = pipeline.notes
     dashboard_cmds = Dispatcher(store, pipeline.messenger, pipeline, submit, lambda: agency.running, agency.process_now)
 
     @asynccontextmanager
@@ -148,6 +163,43 @@ def create_app(settings: Settings, store: Store, pipeline: Pipeline, dashboard_t
         except IllegalTransition as e:
             raise HTTPException(409, str(e))
         return {"ok": True, "status": store.get(ticket_id)["status"]}
+
+    # --- Notes (vault) ---------------------------------------------------------------
+    @app.get("/api/notes")
+    def list_notes(days: int = 30, x_dashboard_token: str | None = Header(default=None)):
+        check_token(x_dashboard_token)
+        return {"vault": str(notes.vault), "folder": str(notes.root), "days": notes.list(max(1, min(days, 365)))}
+
+    @app.post("/api/notes")
+    def add_note(n: NewNote, x_dashboard_token: str | None = Header(default=None)):
+        check_token(x_dashboard_token)
+        note, tid = pipeline.add_note(n.title, n.body, n.type, n.repo)
+        if tid:
+            store.log(tid, "dev", "manual_ticket", n.title[:200])
+            agency.process_now()
+        return {"note": note, "ticket": tid}
+
+    @app.post("/api/notes/{note_id}")
+    def note_action(note_id: str, a: NoteAction, x_dashboard_token: str | None = Header(default=None)):
+        check_token(x_dashboard_token)
+        if notes.find(note_id) is None:
+            raise HTTPException(404, "nota non trovata")
+        if a.action == "close":
+            notes.update(note_id, status="closed")
+            return {"ok": True}
+        if a.action == "reopen":
+            notes.update(note_id, status="open")
+            return {"ok": True}
+        # send: a plain note becomes a problem for the agents
+        notes.update(note_id, type="problema", status="open")
+        t = notes.as_ticket(note_id)
+        kind, tid = store.ingest(t.source, t.ext_id, t.title, t.body, t.product)
+        if kind == "seen":
+            raise HTTPException(409, f"già inviata agli agenti (ticket #{tid})")
+        store.log(tid, "dev", "manual_ticket", t.title[:200])
+        store._notify(tid)
+        agency.process_now()
+        return {"ok": True, "ticket": tid}
 
     # --- Ticket sources -----------------------------------------------------------
     def rebuild_sources():
