@@ -13,15 +13,13 @@ load_dotenv(override=True)  # .env wins over stale copies (e.g. VS Code useEnvFi
 
 from agents.llm import make_runner
 from agents.workspace import DryRunWorkspace, GitWorktreeWorkspace
-from collectors.fixture import FixtureSource
-from collectors.gmail import GmailSource
-from collectors.obsidian import ObsidianSource
 from orchestrator.agency import Agency
 from orchestrator.config import Settings
 from orchestrator.dispatcher import Dispatcher
 from orchestrator.main import create_app
 from orchestrator.pipeline import Pipeline
 from orchestrator.repos import RepoManager, load_repos
+from orchestrator.sources import build_sources
 from orchestrator.state import Store
 from orchestrator.telegram import ConsoleMessenger, TelegramMessenger, TelegramPoller
 
@@ -46,16 +44,8 @@ def build():
     messenger = (TelegramMessenger(s.tg_bot_token, s.tg_chat_id)
                  if s.messenger == "telegram" and s.tg_bot_token and s.tg_chat_id else ConsoleMessenger())
     runner = make_runner(s.llm_backend, s.claude_bin, s.anthropic_api_key or None)
-    sources = []
-    # FIXTURE_TICKETS= (empty) turns the sample tickets off once a real source is on.
-    if fixture := os.environ.get("FIXTURE_TICKETS", ""):
-        sources.append(FixtureSource(fixture))
-    if os.environ.get("GMAIL_USER"):
-        sources.append(GmailSource(os.environ["GMAIL_USER"], os.environ.get("GMAIL_APP_PASSWORD", ""),
-                                   os.environ.get("GMAIL_QUERY", "label:ticket newer_than:7d")))
-    if os.environ.get("OBSIDIAN_VAULT"):
-        sources.append(ObsidianSource(os.environ["OBSIDIAN_VAULT"], os.environ.get("OBSIDIAN_TICKETS_DIR", "Tickets"),
-                                      tuple(os.environ.get("OBSIDIAN_SKIP_STATUS", "closed").split(","))))
+    # .env plus anything connected from the dashboard (Gmail). FIXTURE_TICKETS= (empty) turns samples off.
+    sources = build_sources(store, ROOT)
     data = Path(s.data_dir)
     repos = RepoManager(load_repos(s.repos_file), data / "repos")
     workspace = DryRunWorkspace(repos, str(data / "work")) if s.dry_run else GitWorktreeWorkspace(repos, str(data / "worktrees"))
@@ -64,7 +54,7 @@ def build():
     poller = None
     if isinstance(messenger, TelegramMessenger):
         # Pipeline steps run off the poller thread so STATUS still answers mid-execution.
-        dispatcher = Dispatcher(store, messenger, pipeline, submit, lambda: agency.running)
+        dispatcher = Dispatcher(store, messenger, pipeline, submit, lambda: agency.running, agency.process_now)
         poller = TelegramPoller(messenger, dispatcher.handle_text)
     return s, store, pipeline, agency, poller
 

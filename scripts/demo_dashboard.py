@@ -1,6 +1,6 @@
 """Dashboard demo with fake agents and fake GitHub (no LLM, no Telegram, no git).
 Run: python scripts/demo_dashboard.py  -> http://127.0.0.1:8000/dashboard
-Password: DASHBOARD_TOKEN from .env, or "demo" when .env has none.
+Password: DASHBOARD_TOKEN (shell, then .env), or "demo" when neither has one.
 Press Start in the dashboard: the fake agents triage the sample tickets slowly."""
 import os
 import sys
@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT))
 import uvicorn  # noqa: E402
 from dotenv import load_dotenv  # noqa: E402
 
-load_dotenv(ROOT / ".env", override=True)
+load_dotenv(ROOT / ".env")  # a DASHBOARD_TOKEN set in the shell wins
 
 from collectors.fixture import FixtureSource  # noqa: E402
 from orchestrator.agency import Agency  # noqa: E402

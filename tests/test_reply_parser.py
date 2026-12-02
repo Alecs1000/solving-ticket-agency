@@ -35,3 +35,11 @@ def test_telegram_slash_forms():
     assert parse("/edit 3: keep width").text == "keep width"
     assert parse("/start").action == "HELP" and parse("/help").action == "HELP"
     assert parse("/delete 3").action == "UNKNOWN"
+
+
+def test_new_ticket():
+    c = parse("NEW Login lento\nDa stamattina il login impiega 30 secondi.")
+    assert c.action == "NEW" and c.text == "Login lento\nDa stamattina il login impiega 30 secondi."
+    assert parse("/new Solo titolo").text == "Solo titolo"
+    assert parse("NEW").action == "UNKNOWN"
+    assert parse("newsletter 3").action == "UNKNOWN"

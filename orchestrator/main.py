@@ -2,27 +2,68 @@
 import json
 import logging
 import secrets
+import threading
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+
+from collectors.gmail import GmailSource
 
 from orchestrator.agency import Agency
+from orchestrator import reply_parser
 from orchestrator.config import Settings
+from orchestrator.dispatcher import Dispatcher
 from orchestrator.pipeline import Pipeline
-from orchestrator.state import Status, Store
+from orchestrator.sources import DEFAULT_QUERY, build_sources, describe, gmail_error
+from orchestrator.state import IllegalTransition, Status, Store
 from orchestrator.telegram import TelegramPoller
 
 log = logging.getLogger(__name__)
 AGENTS = ["intake", "triage", "planner", "executor", "tester", "deployer"]
 STATIC = Path(__file__).parent / "static"
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class NewTicket(BaseModel):
+    title: str = Field(min_length=3, max_length=300)
+    body: str = Field(default="", max_length=8000)
+    repo: str | None = None
+
+
+class TicketAction(BaseModel):
+    action: str = Field(pattern="^(OK|EDIT|SKIP|DEPLOY|REJECT|ROLLBACK)$")
+    text: str | None = Field(default=None, max_length=4000)
+
+
+# Which state each dashboard button is valid in (the state machine checks again).
+ACTION_FROM = {"OK": {Status.AWAITING_PLAN_OK}, "SKIP": {Status.AWAITING_PLAN_OK, Status.TRIAGED, Status.FAILED,
+               Status.REJECTED, Status.ROLLED_BACK}, "EDIT": {Status.AWAITING_PLAN_OK, Status.FAILED, Status.REJECTED,
+               Status.ROLLED_BACK}, "DEPLOY": {Status.AWAITING_DEPLOY_OK}, "REJECT": {Status.AWAITING_DEPLOY_OK},
+               "ROLLBACK": {Status.DEPLOYED}}
+
+
+def _thread(fn, *args):
+    threading.Thread(target=fn, args=args, daemon=True).start()
+
+
+class GmailForm(BaseModel):
+    user: str = Field(min_length=3, max_length=200)
+    password: str = Field(min_length=8, max_length=100)
+    query: str = Field(default=DEFAULT_QUERY, max_length=300)
 
 
 def create_app(settings: Settings, store: Store, pipeline: Pipeline, dashboard_token: str,
-               poller: TelegramPoller | None = None, agency: Agency | None = None) -> FastAPI:
+               poller: TelegramPoller | None = None, agency: Agency | None = None,
+               gmail_factory=GmailSource, sources_root: Path = ROOT, submit=_thread) -> FastAPI:
     agency = agency or Agency(store, pipeline, settings.poll_minutes)
+    # The dashboard's approve / edit / merge buttons go through the same code as Telegram replies,
+    # so the human-only gates and the state machine apply unchanged. The dashboard token is the proof
+    # that a person pressed the button.
+    dashboard_cmds = Dispatcher(store, pipeline.messenger, pipeline, submit, lambda: agency.running, agency.process_now)
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -49,6 +90,7 @@ def create_app(settings: Settings, store: Store, pipeline: Pipeline, dashboard_t
         check_token(x_dashboard_token)
         snap = dashboard_snapshot(store)
         snap["agency"] = agency.status()
+        snap["sources"] = describe(store, pipeline.sources)
         snap["repos"] = {k: {"url": r.url, "branch": r.branch, "description": r.description}
                          for k, r in pipeline.repos.repos.items()}
         return snap
@@ -67,6 +109,85 @@ def create_app(settings: Settings, store: Store, pipeline: Pipeline, dashboard_t
     def run_morning(x_dashboard_token: str | None = Header(default=None)):
         check_token(x_dashboard_token)
         return {"started": agency.run_now()}
+
+    # --- Tickets by hand (dashboard form, scripts, other programs) -------------
+    @app.post("/api/tickets")
+    def new_ticket(t: NewTicket, x_dashboard_token: str | None = Header(default=None)):
+        check_token(x_dashboard_token)
+        tid = pipeline.add_manual(t.title, t.body or t.title, t.repo)
+        if tid is None:
+            raise HTTPException(409, "ticket not created")
+        store.log(tid, "dev", "manual_ticket", t.title[:200])
+        agency.process_now()
+        return {"id": tid}
+
+    @app.post("/api/tickets/{ticket_id}/action")
+    def ticket_action(ticket_id: int, a: TicketAction, x_dashboard_token: str | None = Header(default=None)):
+        check_token(x_dashboard_token)
+        row = store.get(ticket_id)
+        if row is None:
+            raise HTTPException(404, "ticket non trovato")
+        if row["status"] not in ACTION_FROM[a.action]:
+            raise HTTPException(409, f"Il ticket #{ticket_id} è in stato {row['status']}: azione non possibile ora.")
+        text = (a.text or "").strip()
+        if a.action in ("EDIT", "REJECT") and not text:
+            raise HTTPException(422, "Scrivi cosa cambiare.")
+        if a.action not in ("SKIP",) and not agency.running:
+            raise HTTPException(409, "L'agenzia è ferma: premi Avvia, poi riprova.")
+        cmd = reply_parser.Command(a.action, [ticket_id], False, text or None, f"{a.action} {ticket_id} (dashboard)")
+        store.log(ticket_id, "dev", f"command:{a.action}", f"dashboard{': ' + text[:400] if text else ''}")
+        try:
+            if a.action == "SKIP" and row["status"] != Status.AWAITING_PLAN_OK:
+                store.transition(ticket_id, Status.SKIPPED, "dev")
+            elif a.action == "EDIT" and row["status"] != Status.AWAITING_PLAN_OK:
+                # re-plan a FAILED / REJECTED / ROLLED_BACK ticket with the dev's notes
+                store.transition(ticket_id, Status.PLANNED, "dev", feedback=text)
+                submit(pipeline.plan, ticket_id, text)
+            else:
+                dashboard_cmds.handle(cmd)
+        except IllegalTransition as e:
+            raise HTTPException(409, str(e))
+        return {"ok": True, "status": store.get(ticket_id)["status"]}
+
+    # --- Ticket sources -----------------------------------------------------------
+    def rebuild_sources():
+        pipeline.sources = build_sources(store, sources_root, gmail_factory)
+
+    @app.get("/api/sources")
+    def list_sources(x_dashboard_token: str | None = Header(default=None)):
+        check_token(x_dashboard_token)
+        return describe(store, pipeline.sources)
+
+    def try_gmail(f: GmailForm) -> int:
+        try:
+            return gmail_factory(f.user.strip(), f.password, f.query.strip() or DEFAULT_QUERY).test()
+        except Exception as e:
+            raise HTTPException(400, gmail_error(e))
+
+    @app.post("/api/sources/gmail/test")
+    def gmail_test(f: GmailForm, x_dashboard_token: str | None = Header(default=None)):
+        check_token(x_dashboard_token)
+        return {"ok": True, "matches": try_gmail(f)}
+
+    @app.post("/api/sources/gmail")
+    def gmail_save(f: GmailForm, x_dashboard_token: str | None = Header(default=None)):
+        check_token(x_dashboard_token)
+        matches = try_gmail(f)  # never save credentials that don't work
+        store.kv_set("gmail_user", f.user.strip())
+        store.kv_set("gmail_app_password", f.password.replace(" ", ""))
+        store.kv_set("gmail_query", f.query.strip() or DEFAULT_QUERY)
+        store.log(None, "dev", "source:gmail_connected", f.user.strip())
+        rebuild_sources()
+        return {"ok": True, "matches": matches}
+
+    @app.delete("/api/sources/gmail")
+    def gmail_delete(x_dashboard_token: str | None = Header(default=None)):
+        check_token(x_dashboard_token)
+        for k in ("gmail_user", "gmail_app_password", "gmail_query"):
+            store.kv_set(k, None)
+        store.log(None, "dev", "source:gmail_disconnected")
+        rebuild_sources()
+        return {"ok": True}
 
     @app.get("/health")
     def health():

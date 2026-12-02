@@ -63,6 +63,14 @@ Set `DRY_RUN=false` when you want real branches, PRs and merges.
 - **Dashboard** http://127.0.0.1:8000/dashboard: **Avvia** starts the agency (sources checked every
   `POLL_MINUTES`), **Ferma** stops it and kills any running Claude job. The on/off state survives restarts.
   **Controlla ora** checks the sources once.
+- **Approve from the dashboard**: each plan card has *Leggi il piano completo*, **Approva ed esegui**,
+  **Chiedi modifiche** (write what to change; the planner rewrites the plan) and **Salta**. Finished work has
+  **Apri la PR**, **Unisci la PR** and **Respingi**; merged tickets have **Annulla il rilascio**. Merge, skip and
+  rollback ask for a second click. Telegram stays in sync.
+- **Add a ticket by hand**: **＋ Nuovo ticket** in the dashboard, `NEW <title>` (description on the next lines)
+  on Telegram, or from any program:
+  `curl -X POST http://127.0.0.1:8000/api/tickets -H "X-Dashboard-Token: …" -H "Content-Type: application/json" -d '{"title":"…","body":"…","repo":"portale"}'`.
+  It is triaged and planned right away, without waiting for the next poll.
 - **Telegram** (optional, free): plans arrive with ✅ OK / ⏭ SKIP buttons, finished work with 🚀 DEPLOY.
   Commands: `OK n` · `EDIT n: note` · `SKIP n` · `DEPLOY n` · `REJECT n: reason` · `ROLLBACK n` · `STATUS`.
   While the agency is stopped, only `STATUS` and `HELP` are answered.
@@ -76,7 +84,9 @@ Set `DRY_RUN=false` when you want real branches, PRs and merges.
 Only one process can poll a bot token at a time (a second one gets `409 Conflict`): run one agency per bot.
 
 ### Ticket sources
-- **Gmail** (IMAP, read-only): `GMAIL_USER`, `GMAIL_APP_PASSWORD` (app password, needs 2-step verification),
+- **Gmail** (IMAP, read-only): easiest from the dashboard, **Fonti dei ticket → Collega Gmail** (address, app
+  password, Gmail search; *Prova* checks the login before saving). The app password is then kept in
+  `data/agency.db` (git-ignored). Or set `GMAIL_USER`, `GMAIL_APP_PASSWORD` (app password, needs 2-step verification),
   `GMAIL_QUERY` (Gmail search syntax). One Gmail thread = one ticket: replies attach to it. Quoted text,
   signatures and auto-replies are removed before any LLM sees the mail.
 - **Obsidian**: one note per ticket; mount the vault in `docker-compose.yml`, set `OBSIDIAN_VAULT=/vault`.

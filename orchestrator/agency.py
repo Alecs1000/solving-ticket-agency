@@ -80,13 +80,23 @@ class Agency:
         threading.Thread(target=self._cycle, kwargs={"quiet": False}, name="agency-now", daemon=True).start()
         return True
 
+    def process_now(self) -> None:
+        """New ticket added by hand: triage + plan it now, without reading the sources.
+        If a cycle is already running it will pick the ticket up (it triages every NEW one)."""
+        self._halt.clear()
+        threading.Thread(target=self._cycle, kwargs={"quiet": True, "read_sources": False},
+                         name="agency-manual", daemon=True).start()
+
     # --- loop -------------------------------------------------------------------
-    def _cycle(self, quiet: bool = True) -> None:
+    def _cycle(self, quiet: bool = True, read_sources: bool = True) -> None:
         if not self._cycle_lock.acquire(blocking=False):
             return
         self.busy = True
         try:
-            self.pipeline.morning(quiet=quiet)
+            if read_sources:
+                self.pipeline.morning(quiet=quiet)
+            else:
+                self.pipeline.process_new(quiet=quiet)
             self.last_error = None
         except Exception as e:
             self.last_error = str(e)[:500]

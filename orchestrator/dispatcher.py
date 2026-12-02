@@ -12,9 +12,11 @@ Submit = Callable[..., object]  # submit(fn, *args), e.g. ThreadPoolExecutor.sub
 
 class Dispatcher:
     def __init__(self, store: Store, messenger: Messenger, pipeline: Pipeline, submit: Submit,
-                 is_running: Callable[[], bool] = lambda: True):
+                 is_running: Callable[[], bool] = lambda: True, process_new: Callable[[], None] | None = None):
         self.store, self.messenger, self.pipeline, self.submit = store, messenger, pipeline, submit
         self.is_running = is_running
+        # How a NEW ticket gets triaged: the Agency's background run, or inline (tests).
+        self.process_new = process_new or (lambda: self.submit(pipeline.process_new, None, True))
 
     def handle_text(self, text: str) -> None:
         cmd = reply_parser.parse(text)
@@ -40,6 +42,11 @@ class Dispatcher:
             send("dispatcher", "\n".join(f"#{r['id']} {r['status']} {r['title']}" for r in pending) or "Nothing pending.")
         elif not self.is_running():
             send("dispatcher", "⏸ The agency is stopped. Start it from the dashboard, then send the command again.")
+        elif a == "NEW":
+            title, _, body = cmd.text.partition("\n")
+            tid = pipeline.add_manual(title, body or title, source="telegram")
+            send("dispatcher", f"📥 Ticket #{tid} created. Triage starting.")
+            self.process_new()
         elif a == "OK":
             ids = self.targets(cmd, Status.AWAITING_PLAN_OK)
             for tid in ids:
