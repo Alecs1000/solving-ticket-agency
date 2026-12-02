@@ -1,0 +1,17 @@
+# The GitHub repos the agents may read, fix and open pull requests on.
+# Copy to config/repos.yaml (the installer does it) and list your own.
+# The key (e.g. "portale") is what triage assigns tickets to: keep it short.
+repos:
+  portale:
+    url: https://github.com/your-org/portale.git
+    branch: main
+    # Triage reads this to decide which repo a ticket belongs to: say what the software is.
+    description: "Customer web portal: invoices, orders, login"
+    # Run in the ticket's worktree after every code change; empty = no automatic tests.
+    # It runs inside the agency container, so the tools it needs must be installed there.
+    test: "python -m pytest -q"
+  gestionale:
+    url: https://github.com/your-org/gestionale.git
+    branch: main
+    description: "Back-office management app: orders, warehouse, customers"
+    test: ""

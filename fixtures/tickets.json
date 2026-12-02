@@ -1,0 +1,5 @@
+[
+  {"id": "T-101", "title": "Totale fattura arrotondato male", "body": "Nel portale clienti il totale della fattura mostra 10,004 invece di 10,00 quando l'IVA è al 22%.", "product": "portale"},
+  {"id": "T-102", "title": "Stampante del magazzino non funziona", "body": "La stampante di etichette del magazzino B non stampa più da stamattina.", "product": "IT"},
+  {"id": "T-103", "title": "Aggiungere colonna 'Note' alla lista ordini", "body": "Nel gestionale la lista ordini dovrebbe mostrare il campo Note."}
+]

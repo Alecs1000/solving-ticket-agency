@@ -1,0 +1,10 @@
+.env
+data/
+config/repos.yaml
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.DS_Store
+.vscode/
+graphify-out/

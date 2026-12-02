@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sala Controllo Agenti</title>
+<style>
+/* GitHub Primer look: tokens follow Primer primitives (light / dark default) */
+:root {
+  --canvas: #ffffff; --canvas-subtle: #f6f8fa; --canvas-inset: #f6f8fa;
+  --fg: #1f2328; --fg-muted: #59636e; --border: #d1d9e0; --border-muted: #d1d9e0b3;
+  --accent: #0969da; --accent-subtle: #ddf4ff; --accent-muted: #54aeff66;
+  --success: #1a7f37; --success-subtle: #dafbe1; --success-muted: #4ac26b66;
+  --attention: #9a6700; --attention-subtle: #fff8c5; --attention-muted: #d4a72c66;
+  --danger: #d1242f; --danger-subtle: #ffebe9; --danger-muted: #ff818266;
+  --neutral-muted: #818b981f; --btn-primary: #1f883d; --btn-primary-hover: #1c8139;
+  --btn-danger: #cf222e; --btn-danger-hover: #a40e26; --btn-bg: #f6f8fa; --btn-hover: #eff2f5;
+  /* station identity tints (Primer display scale), never status */
+  --a-intake: #4f6382; --a-triage: #127e81; --a-planner: #8250df;
+  --a-executor: #bf3989; --a-tester: #527a29; --a-deployer: #bc4c00;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --canvas: #0d1117; --canvas-subtle: #151b23; --canvas-inset: #010409;
+    --fg: #f0f6fc; --fg-muted: #9198a1; --border: #3d444d; --border-muted: #3d444db3;
+    --accent: #4493f8; --accent-subtle: #388bfd1a; --accent-muted: #4493f866;
+    --success: #3fb950; --success-subtle: #2ea04326; --success-muted: #2ea04366;
+    --attention: #d29922; --attention-subtle: #bb800926; --attention-muted: #bb800966;
+    --danger: #f85149; --danger-subtle: #f851491a; --danger-muted: #f8514966;
+    --neutral-muted: #656c7633; --btn-primary: #238636; --btn-primary-hover: #29903b;
+    --btn-danger: #da3633; --btn-danger-hover: #b62324; --btn-bg: #212830; --btn-hover: #262c36;
+    --a-intake: #8c9fbf; --a-triage: #39c5cf; --a-planner: #ab7df8;
+    --a-executor: #db61a2; --a-tester: #8cc265; --a-deployer: #f0883e;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas); color: var(--fg);
+       font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
+main, header { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+.topbar { background: var(--canvas-subtle); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+header { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; padding-top: 14px; padding-bottom: 14px; }
+h1 { font-size: 20px; font-weight: 600; margin: 0; }
+.sub { color: var(--fg-muted); font-size: 13px; }
+.badge-mode { font-size: 13px; font-weight: 500; line-height: 20px; padding: 0 8px; border-radius: 2em;
+              border: 1px solid var(--border); color: var(--fg-muted); }
+.spacer { flex: 1; }
+
+/* Buttons (Primer) */
+.btn { font: inherit; font-size: 14px; font-weight: 500; line-height: 20px; border-radius: 6px; padding: 5px 16px;
+       cursor: pointer; border: 1px solid var(--border); background: var(--btn-bg); color: var(--fg);
+       display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.btn:hover { background: var(--btn-hover); }
+.btn:disabled { opacity: .6; cursor: default; }
+.btn-lg { font-size: 15px; font-weight: 600; padding: 8px 20px; }
+#toggle { min-width: 136px; justify-content: center; }
+.btn-primary { color: #fff; background: var(--btn-primary); border-color: #1f232826; box-shadow: 0 1px 0 #1f23281a; }
+.btn-primary:hover { background: var(--btn-primary-hover); }
+.btn-danger { color: #fff; background: var(--btn-danger); border-color: #1f232826; }
+.btn-danger:hover { background: var(--btn-danger-hover); }
+.btn svg { width: 16px; height: 16px; fill: currentColor; }
+.btn:focus-visible, .row-btn:focus-visible, .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: none; }
+
+/* Agency control */
+.control { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.power { display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 10px; border-radius: 2em;
+         border: 1px solid var(--border); background: var(--canvas); }
+.power .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--fg-muted); flex: none; }
+.power.on { border-color: var(--success-muted); background: var(--success-subtle); }
+.power.on .dot { background: var(--success); animation: pulse 2s ease-in-out infinite; }
+.power .lbl { font-weight: 600; font-size: 14px; }
+.power.on .lbl { color: var(--success); }
+.power .info { font-size: 13px; color: var(--fg-muted); }
+
+section { margin-top: 28px; }
+h2 { font-size: 17px; font-weight: 600; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+.count { display: inline-block; min-width: 22px; padding: 0 7px; font-size: 13px; font-weight: 500; line-height: 20px;
+         text-align: center; border-radius: 2em; background: var(--neutral-muted); color: var(--fg); }
+.count:empty { display: none; }
+.banner { margin-top: 20px; border-radius: 6px; padding: 12px 16px; font-size: 14px; border: 1px solid; }
+.banner.warn { background: var(--attention-subtle); border-color: var(--attention-muted); }
+.banner.err { background: var(--danger-subtle); border-color: var(--danger-muted); }
+
+/* Tocca a te: Primer flash (warning) */
+.yours { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.ask { background: var(--attention-subtle); border: 1px solid var(--attention-muted); border-radius: 6px; padding: 16px; }
+.ask .kind { font-size: 13px; font-weight: 600; color: var(--attention); }
+.ask .title { font-size: 17px; font-weight: 600; margin: 2px 0 6px; }
+.ask .what { font-size: 15px; }
+.ask .reply { margin-top: 12px; font-size: 13px; color: var(--fg-muted); }
+code { font-family: var(--mono); font-size: 13px; background: var(--neutral-muted); border-radius: 6px;
+       padding: .2em .4em; color: var(--fg); white-space: nowrap; }
+.all-clear { background: var(--success-subtle); border: 1px solid var(--success-muted); border-radius: 6px; padding: 14px 16px; display: flex; gap: 8px; align-items: center; }
+.all-clear b { color: var(--success); }
+
+/* Linea agenti */
+.line { display: flex; align-items: stretch; overflow-x: auto; padding-bottom: 4px; }
+.station { flex: 1 1 0; min-width: 140px; background: var(--canvas); border: 1px solid var(--border);
+           border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.station.working { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--accent-subtle); }
+.station.error { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+.station.idle .doing { color: var(--fg-muted); }
+.st-head { display: flex; align-items: center; gap: 8px; }
+.icon { width: 32px; height: 32px; border-radius: 6px; display: grid; place-items: center; flex: none;
+        background: color-mix(in srgb, var(--tint) 14%, transparent); color: var(--tint); }
+.icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.st-name { font-weight: 600; font-size: 15px; line-height: 1.25; }
+.st-step { font-size: 12px; color: var(--fg-muted); }
+.state { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 500; line-height: 20px;
+         padding: 0 8px; border-radius: 2em; border: 1px solid; align-self: flex-start; }
+.state.idle { color: var(--fg-muted); border-color: var(--border); }
+.state.working { color: var(--accent); border-color: var(--accent-muted); background: var(--canvas); }
+.state.error { color: var(--danger); border-color: var(--danger-muted); background: var(--danger-subtle); }
+.state .pip { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.state.working .pip { animation: pulse 1.3s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+.doing { font-size: 13px; line-height: 1.5; min-height: 40px; }
+.doing .muted { color: var(--fg-muted); }
+.doing .errtxt { color: var(--danger); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.bar { height: 2px; border-radius: 2px; overflow: hidden; }
+.working .bar { background: var(--neutral-muted); }
+.working .bar::after { content: ""; display: block; height: 100%; width: 40%; background: var(--accent); animation: slide 1.6s ease-in-out infinite; }
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.st-foot { margin-top: auto; display: flex; justify-content: space-between; gap: 6px; font-size: 13px; color: var(--fg-muted);
+           border-top: 1px solid var(--border-muted); padding-top: 8px; }
+.st-foot b { color: var(--fg); font-weight: 600; }
+.st-foot .bad { color: var(--danger); }
+.link { flex: 0 0 14px; align-self: center; height: 1px; background: var(--border); }
+.gate { flex: 0 0 auto; align-self: center; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 4px; }
+.gate .post { width: 1px; height: 20px; background: var(--border); }
+.gate .chip { font-size: 13px; font-weight: 500; text-align: center; line-height: 1.3; padding: 4px 6px; border-radius: 6px;
+              border: 1px dashed var(--border); color: var(--fg-muted); background: var(--canvas); max-width: 100px; }
+.gate.open .chip { border: 1px solid var(--attention-muted); background: var(--attention-subtle); color: var(--attention); }
+
+/* Ticket + attività */
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+.card { background: var(--canvas); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 0 0 10px; }
+.tab { font: inherit; font-size: 14px; padding: 4px 12px; border-radius: 6px; border: 1px solid transparent; background: none;
+       color: var(--fg-muted); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.tab:hover { background: var(--neutral-muted); color: var(--fg); }
+.tab[aria-selected="true"] { background: var(--canvas); border-color: var(--border); color: var(--fg); font-weight: 600; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 16px; border-top: 1px solid var(--border-muted); vertical-align: top; }
+thead th { border-top: 0; background: var(--canvas-subtle); font-size: 13px; font-weight: 600; color: var(--fg-muted); }
+tbody tr:hover td { background: var(--canvas-subtle); }
+.row-btn { all: unset; cursor: pointer; display: block; }
+.tk-title { font-weight: 600; color: var(--fg); }
+.row-btn:hover .tk-title { color: var(--accent); }
+.tk-meta { font-size: 13px; color: var(--fg-muted); }
+.mono { font-family: var(--mono); font-size: 13px; }
+.prio { font-weight: 600; }
+.prio.P1 { color: var(--danger); } .prio.P2 { color: var(--attention); } .prio.P3, .prio.P4 { color: var(--fg-muted); }
+.pill { display: inline-block; padding: 0 8px; border-radius: 2em; font-size: 13px; font-weight: 500; line-height: 20px;
+        border: 1px solid; white-space: nowrap; }
+.g-you { color: var(--attention); border-color: var(--attention-muted); background: var(--attention-subtle); }
+.g-run { color: var(--accent); border-color: var(--accent-muted); }
+.g-done { color: var(--success); border-color: var(--success-muted); }
+.g-bad { color: var(--danger); border-color: var(--danger-muted); }
+.g-idle { color: var(--fg-muted); border-color: var(--border); }
+.repo { font-family: var(--mono); font-size: 13px; }
+tr.open td, .detail td { background: var(--canvas-subtle); }
+.detail td { border-top: 0; padding-top: 0; }
+.detail .grid { display: grid; grid-template-columns: 150px 1fr; gap: 8px 16px; padding: 4px 0 14px; }
+.detail .k { color: var(--fg-muted); font-size: 13px; font-weight: 600; }
+.detail ol { margin: 0; padding-left: 20px; }
+.pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.clamp { max-height: 8.5em; overflow: hidden; position: relative; }
+.more { all: unset; cursor: pointer; color: var(--accent); font-size: 13px; }
+.empty { color: var(--fg-muted); padding: 16px; }
+.feed { list-style: none; margin: 0; padding: 0; max-height: 620px; overflow-y: auto; }
+.feed li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--border-muted); }
+.feed li:first-child { border-top: 0; }
+.feed li.empty { display: block; }
+.feed .mini { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+              background: color-mix(in srgb, var(--tint) 14%, transparent); color: var(--tint); }
+.feed .mini svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.feed .who { font-weight: 600; font-size: 13px; }
+.feed .when { color: var(--fg-muted); font-size: 13px; float: right; }
+.feed .txt { font-size: 14px; }
+.feed .res { font-size: 13px; color: var(--fg-muted); overflow-wrap: anywhere; }
+.feed .res.err { color: var(--danger); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+details.audit { margin-top: 28px; }
+details.audit summary { cursor: pointer; font-size: 15px; font-weight: 600; padding: 6px 0; color: var(--accent); }
+.audit-list li { grid-template-columns: 56px 1fr; }
+#login { max-width: 360px; margin: 12vh auto; padding: 20px; }
+#login input { width: 100%; padding: 6px 12px; line-height: 22px; margin: 6px 0 14px; border: 1px solid var(--border);
+               border-radius: 6px; background: var(--canvas); color: var(--fg); font: inherit; }
+#login input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+#login .btn { width: 100%; justify-content: center; }
+@media (max-width: 1000px) {
+  .cols { grid-template-columns: 1fr; }
+  .line { flex-direction: column; overflow: visible; }
+  .station { min-width: 0; }
+  .station.idle .bar, .station.idle .st-foot { display: none; }
+  .link { flex: 0 0 10px; width: 1px; height: 10px; align-self: center; }
+  .gate { flex-direction: row; } .gate .post { width: 20px; height: 1px; } .gate .chip { max-width: none; }
+}
+@media (max-width: 640px) {
+  main, header { padding: 0 16px; } header { padding-top: 12px; padding-bottom: 12px; }
+  .control { width: 100%; } .control .power { flex: 1; }
+  .yours { grid-template-columns: 1fr; }
+  th.hide-s, td.hide-s { display: none; }
+  .detail .grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .state.working .pip, .working .bar::after, .power.on .dot { animation: none; }
+  .working .bar::after { width: 100%; }
+}
+</style>
+</head>
+<body>
+<div id="login" class="card" hidden>
+  <h1>Sala controllo agenti</h1>
+  <p class="sub">Inserisci il codice di accesso (DASHBOARD_TOKEN nel file .env).</p>
+  <label for="tok" class="sub">Codice di accesso</label>
+  <input id="tok" type="password" autocomplete="off">
+  <button id="go" class="btn btn-primary">Entra</button>
+</div>
+
+<div id="app" hidden>
+  <div class="topbar"><header>
+    <h1>Sala controllo agenti</h1>
+    <span class="badge-mode" id="mode"></span>
+    <span class="spacer"></span>
+    <div class="control">
+      <div class="power" id="power" role="status" aria-live="polite">
+        <span class="dot"></span>
+        <div><div class="lbl" id="power-lbl">…</div><div class="info" id="power-info"></div></div>
+      </div>
+      <button id="toggle" class="btn btn-lg btn-primary" disabled>…</button>
+      <button id="now" class="btn" title="Legge subito le fonti e smista i ticket nuovi">Controlla ora</button>
+    </div>
+  </header></div>
+  <main>
+    <div id="banner"></div>
+
+    <section aria-labelledby="h-yours">
+      <h2 id="h-yours">Tocca a te <span class="count" id="yours-count"></span></h2>
+      <div id="yours"></div>
+    </section>
+
+    <section aria-labelledby="h-line">
+      <h2 id="h-line">Linea agenti <span class="sub" id="updated" aria-live="polite"></span></h2>
+      <div class="line" id="line"></div>
+    </section>
+
+    <section class="cols">
+      <div>
+        <h2>Ticket <span class="count" id="tk-count"></span></h2>
+        <div class="tabs" role="tablist" id="tabs"></div>
+        <div class="card"><table>
+          <thead><tr><th>Ticket</th><th class="hide-s">Repo</th><th>Priorità</th><th>Stato</th><th class="hide-s">Aggiornato</th></tr></thead>
+          <tbody id="tickets"></tbody>
+        </table></div>
+      </div>
+      <div>
+        <h2>Attività recente</h2>
+        <div class="card"><ul class="feed" id="runs"></ul></div>
+      </div>
+    </section>
+
+    <details class="audit">
+      <summary>Registro completo delle operazioni</summary>
+      <div class="card" style="margin-top:8px"><ul class="feed audit-list" id="audit"></ul></div>
+    </details>
+    <div style="height:40px"></div>
+  </main>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl = u => /^https:\/\//.test(u || "") ? esc(u) : "";
+
+const ICON = {
+  intake:   '<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v6H3v-6z"/>',
+  triage:   '<path d="M3 5h18l-7 8v6l-4-2v-4z"/>',
+  planner:  '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3.5h6v3H9zM8.5 11h7M8.5 15h4.5"/>',
+  executor: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3 17.7 6.3 21l6.3-6.3a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+  tester:   '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
+  deployer: '<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8.3 7.2c4 1 7 2 7.4 3.4"/>',
+  dev:      '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  system:   '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+};
+const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k] || ICON.system}</svg>`;
+const PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>';
+const STOP = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.5"/></svg>';
+
+const AGENT = {
+  intake:   { nome: "Ricezione",      ruolo: "Legge mail e note" },
+  triage:   { nome: "Smistamento",    ruolo: "Repo, categoria, priorità" },
+  planner:  { nome: "Pianificatore",  ruolo: "Piano di intervento" },
+  executor: { nome: "Esecutore",      ruolo: "Modifica il codice" },
+  tester:   { nome: "Test e PR",      ruolo: "Test del repo, apre la PR" },
+  deployer: { nome: "Rilascio",       ruolo: "Unisce la PR" },
+};
+const ATTORE = { ...Object.fromEntries(Object.entries(AGENT).map(([k, v]) => [k, v.nome])),
+                 dev: "Sviluppatore", system: "Sistema", webhook: "Telegram" };
+
+const STATO = {
+  NEW: ["Nuovo", "g-idle"], TRIAGED: ["Smistato", "g-idle"], PLANNED: ["Pianificato", "g-run"],
+  AWAITING_PLAN_OK: ["Piano da approvare", "g-you"], APPROVED: ["Approvato", "g-run"],
+  EXECUTING: ["In esecuzione", "g-run"], TESTING: ["In test", "g-run"],
+  AWAITING_DEPLOY_OK: ["PR da unire", "g-you"], DEPLOYED: ["Rilasciato", "g-done"],
+  SKIPPED: ["Saltato", "g-idle"], FAILED: ["Fallito", "g-bad"], REJECTED: ["Respinto", "g-bad"],
+  ROLLED_BACK: ["Ripristinato", "g-bad"],
+};
+const CATEGORIA = { bug: "Errore", minor_update: "Modifica minore", feature: "Nuova funzione",
+                    it_infra: "IT / infrastruttura", question: "Domanda" };
+const RISCHIO = { low: "basso", medium: "medio", high: "alto" };
+const ORDINE = { AWAITING_PLAN_OK: 0, AWAITING_DEPLOY_OK: 0, FAILED: 1, EXECUTING: 2, TESTING: 2, APPROVED: 2,
+                 PLANNED: 2, NEW: 3, TRIAGED: 3, REJECTED: 4, ROLLED_BACK: 4, DEPLOYED: 5, SKIPPED: 6 };
+const FILTRI = [
+  ["attivi", "Aperti", t => !["DEPLOYED", "SKIPPED"].includes(t.status)],
+  ["tuoi", "Da approvare", t => ["AWAITING_PLAN_OK", "AWAITING_DEPLOY_OK"].includes(t.status)],
+  ["chiusi", "Chiusi", t => ["DEPLOYED", "SKIPPED"].includes(t.status)],
+  ["tutti", "Tutti", () => true],
+];
+
+const rtf = new Intl.RelativeTimeFormat("it", { numeric: "auto" });
+const fa = iso => {
+  if (!iso) return "";
+  const s = Math.round((new Date(iso) - Date.now()) / 1000), a = Math.abs(s);
+  if (a < 10) return "adesso";
+  if (a < 60) return rtf.format(s, "second");
+  if (a < 3600) return rtf.format(Math.round(s / 60), "minute");
+  if (a < 86400) return rtf.format(Math.round(s / 3600), "hour");
+  return rtf.format(Math.round(s / 86400), "day");
+};
+const ora = iso => iso ? new Date(iso).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : "";
+const durata = s => s == null ? "" : s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
+const plur = (n, uno, molti) => `${n} ${n === 1 ? uno : molti}`;
+const prLink = u => safeUrl(u) ? `<a href="${safeUrl(u)}" target="_blank" rel="noopener">PR #${esc(u.split("/").pop())}</a>` : "";
+
+let token = null, aperti = new Set(), espansi = new Set(), dati = null, filtro = "attivi", confermaStop = null;
+try { token = sessionStorage.getItem("dash_token"); filtro = sessionStorage.getItem("dash_filter") || filtro; } catch {}
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { "X-Dashboard-Token": token } });
+  if (r.status === 401) { mostraLogin(); throw new Error("accesso negato"); }
+  if (!r.ok) throw new Error(`errore ${r.status}`);
+  return r.json();
+}
+function mostraLogin() { $("#app").hidden = true; $("#login").hidden = false; $("#tok").focus(); }
+function entra() {
+  token = $("#tok").value.trim();
+  try { sessionStorage.setItem("dash_token", token); } catch {}
+  $("#login").hidden = true; $("#app").hidden = false; aggiorna();
+}
+$("#go").onclick = entra;
+$("#tok").addEventListener("keydown", e => { if (e.key === "Enter") entra(); });
+
+/* ---------- Avvia / Ferma ---------- */
+function renderAgency(ag) {
+  const on = ag.running, b = $("#toggle");
+  $("#power").className = "power" + (on ? " on" : "");
+  $("#power-lbl").textContent = on ? "Agenzia in funzione" : "Agenzia ferma";
+  let info = on ? `avviata ${fa(ag.since)}` : (ag.since ? `fermata ${fa(ag.since)}` : "premi Avvia per iniziare");
+  if (on && ag.busy) info += " · sta lavorando ora";
+  else if (on && ag.next_poll_at) info += ` · prossimo controllo ${fa(ag.next_poll_at)}`;
+  $("#power-info").textContent = info;
+  b.disabled = false;
+  if (confermaStop) return;  // keep the "Conferma" state while it is showing
+  b.className = "btn btn-lg " + (on ? "btn-danger" : "btn-primary");
+  b.innerHTML = on ? `${STOP} Ferma` : `${PLAY} Avvia`;
+  b.setAttribute("aria-label", on ? "Ferma l'agenzia" : "Avvia l'agenzia");
+  $("#now").disabled = !!ag.busy;
+}
+$("#toggle").onclick = async () => {
+  const b = $("#toggle"), on = dati?.agency?.running;
+  if (on && !confermaStop) {  // two-step stop: running Claude jobs get killed
+    b.innerHTML = `${STOP} Sicuro?`;
+    b.title = "I lavori in corso di Claude verranno interrotti. Clicca di nuovo per fermare.";
+    confermaStop = setTimeout(() => { confermaStop = null; if (dati) renderAgency(dati.agency); }, 4000);
+    return;
+  }
+  clearTimeout(confermaStop); confermaStop = null;
+  b.disabled = true; b.textContent = on ? "Fermo…" : "Avvio…";
+  try { await api(on ? "/agency/stop" : "/agency/start", { method: "POST" }); } catch (e) { alertBanner(e.message); }
+  aggiorna();
+};
+$("#now").onclick = async () => {
+  const b = $("#now"); b.disabled = true; b.textContent = "Avviato…";
+  try { await api("/run/morning", { method: "POST" }); aggiorna(); }
+  finally { setTimeout(() => { b.disabled = false; b.textContent = "Controlla ora"; }, 3000); }
+};
+function alertBanner(msg) { $("#banner").innerHTML = msg ? `<div class="banner err">${esc(msg)}</div>` : ""; }
+function renderBanner(d) {
+  const ag = d.agency || {}, parts = [];
+  if (ag.last_error) parts.push(`<div class="banner err"><b>Ultimo controllo fallito:</b> ${esc(ag.last_error)}</div>`);
+  if (d.repos && !Object.keys(d.repos).length)
+    parts.push(`<div class="banner warn"><b>Nessun repo configurato.</b> Gli agenti smistano i ticket ma non possono preparare correzioni: aggiungi i repo in <code>config/repos.yaml</code> e riavvia.</div>`);
+  $("#banner").innerHTML = parts.join("");
+}
+
+/* ---------- Tocca a te ---------- */
+function renderYours(tickets) {
+  const mine = tickets.filter(t => t.status === "AWAITING_PLAN_OK" || t.status === "AWAITING_DEPLOY_OK");
+  $("#yours-count").textContent = mine.length || "";
+  if (!mine.length) {
+    $("#yours").innerHTML = `<div class="all-clear"><b>✓</b>&nbsp;Nessuna approvazione in sospeso. Gli agenti ti scriveranno su Telegram quando serve.</div>`;
+    return;
+  }
+  $("#yours").innerHTML = `<div class="yours">${mine.map(t => {
+    const p = t.plan || {}, piano = t.status === "AWAITING_PLAN_OK";
+    const cosa = piano
+      ? `${esc(p.chat_summary || p.root_cause || "")}<br><span class="tk-meta"><span class="repo">${esc(p.repo || t.product || "")}</span> · Rischio ${RISCHIO[p.risk] || "—"}${p.schema_change ? " · ⚠️ modifica allo schema DB" : ""} · ${plur((p.steps || []).length, "passo", "passi")}</span>`
+      : `Modifiche pronte, test superati. ${prLink(t.pr_url) || "<span class='tk-meta'>(modalità prova: nessuna PR)</span>"}<br><span class="tk-meta">DEPLOY unisce la PR in <span class="repo">${esc(p.repo || t.product || "")}</span>.</span>`;
+    const cmd = piano
+      ? `<code>OK ${t.id}</code> <code>EDIT ${t.id}: …</code> <code>SKIP ${t.id}</code>`
+      : `<code>DEPLOY ${t.id}</code> <code>REJECT ${t.id}: …</code>`;
+    return `<article class="ask">
+      <div class="kind">${piano ? "Approva il piano" : "Approva l'unione della PR"} · #${t.id}</div>
+      <div class="title">${esc(t.title)}</div>
+      <div class="what">${cosa}</div>
+      <div class="reply">Rispondi su Telegram: ${cmd}</div>
+    </article>`; }).join("")}</div>`;
+}
+
+/* ---------- Linea agenti ---------- */
+function coda(name, c) {
+  const n = k => c[k] || 0;
+  return { intake: null, triage: n("NEW"), planner: n("PLANNED"), executor: n("APPROVED") + n("EXECUTING"),
+           tester: n("TESTING"), deployer: null }[name];
+}
+function station(a, i, c) {
+  const info = AGENT[a.name], q = coda(a.name, c);
+  const stato = { working: "Al lavoro", idle: "Libero", error: "Errore" }[a.state];
+  let doing;
+  if (a.current) doing = `${esc(a.current.activity)}<div class="muted">da ${durata(a.elapsed_s)}</div>`;
+  else if (a.last && a.last.status === "failed") doing = `<span class="errtxt" title="${esc(a.last.error)}">${esc(a.last.error)}</span><div class="muted">${fa(a.last.finished_at)}</div>`;
+  else if (a.last) doing = `Ultimo: ${esc(a.last.activity)} · ${fa(a.last.finished_at)}`;
+  else doing = info.ruolo;
+  return `<div class="station ${a.state}" style="--tint: var(--a-${a.name})">
+    <div class="st-head"><div class="icon">${svg(a.name)}</div>
+      <div><div class="st-step">Fase ${i + 1}</div><div class="st-name">${info.nome}</div></div></div>
+    <span class="state ${a.state}"><span class="pip"></span>${stato}</span>
+    <div class="bar"></div>
+    <div class="doing">${doing}</div>
+    <div class="st-foot"><span>Oggi <b>${a.runs_today}</b>${a.failures_today ? ` · <span class="bad">${plur(a.failures_today, "errore", "errori")}</span>` : ""}</span>
+      ${q != null ? `<span>In coda <b>${q}</b></span>` : ""}</div>
+  </div>`;
+}
+function gate(label, n) {
+  return `<div class="gate ${n ? "open" : ""}" title="Serve la tua approvazione su Telegram">
+    <div class="post"></div><div class="chip">✋ ${label}${n ? `<br>${n} in attesa` : ""}</div><div class="post"></div></div>`;
+}
+function renderLine(agents, c) {
+  const by = Object.fromEntries(agents.map(a => [a.name, a]));
+  const order = ["intake", "triage", "planner", "G1", "executor", "tester", "G2", "deployer"];
+  let i = 0, html = [];
+  order.forEach((k, idx) => {
+    if (idx) html.push(`<div class="link"></div>`);
+    if (k === "G1") html.push(gate("Tuo OK al piano", c.AWAITING_PLAN_OK || 0));
+    else if (k === "G2") html.push(gate("Tuo OK alla PR", c.AWAITING_DEPLOY_OK || 0));
+    else html.push(station(by[k], i++, c));
+  });
+  $("#line").innerHTML = html.join("");
+}
+
+/* ---------- Ticket ---------- */
+function renderTabs(tickets) {
+  $("#tabs").innerHTML = FILTRI.map(([k, label, fn]) => {
+    const n = tickets.filter(fn).length;
+    return `<button class="tab" role="tab" data-f="${k}" aria-selected="${filtro === k}">${label} <span class="count">${n || ""}</span></button>`;
+  }).join("");
+}
+function lungo(id, text) {
+  const t = String(text || "");
+  if (t.length < 400 || espansi.has(id)) return `<div class="pre">${esc(t)}</div>`;
+  return `<div class="pre clamp">${esc(t)}</div><button class="more" data-more="${esc(id)}">Mostra tutto</button>`;
+}
+function renderTickets(tickets) {
+  $("#tk-count").textContent = tickets.length || "";
+  renderTabs(tickets);
+  const fn = (FILTRI.find(f => f[0] === filtro) || FILTRI[0])[2];
+  const list = tickets.filter(fn);
+  if (!list.length) {
+    $("#tickets").innerHTML = `<tr><td colspan="5" class="empty">${tickets.length ? "Nessun ticket in questa vista." : "Nessun ticket. Premi “Avvia” (o “Controlla ora”) per leggere le fonti."}</td></tr>`;
+    return;
+  }
+  const sorted = [...list].sort((a, b) => (ORDINE[a.status] ?? 9) - (ORDINE[b.status] ?? 9) || b.id - a.id);
+  $("#tickets").innerHTML = sorted.map(t => {
+    const tr = t.triage || {}, p = t.plan || {}, [lab, cls] = STATO[t.status] || [t.status, "g-idle"];
+    const open = aperti.has(t.id), repo = p.repo || tr.repo || t.product;
+    let row = `<tr class="${open ? "open" : ""}">
+      <td><button class="row-btn" data-id="${t.id}" aria-expanded="${open}">
+        <div class="tk-title">${esc(t.title)}</div>
+        <div class="tk-meta">#${t.id} · ${esc(CATEGORIA[tr.category] || "da smistare")} · ${esc(t.source)}</div></button>
+        ${t.pr_url ? `<div class="tk-meta">${prLink(t.pr_url)}</div>` : ""}</td>
+      <td class="hide-s"><span class="repo">${esc(repo && repo !== "unknown" ? repo : "—")}</span></td>
+      <td><span class="prio ${esc(tr.priority)}">${esc(tr.priority || "—")}</span></td>
+      <td><span class="pill ${cls}">${lab}</span></td>
+      <td class="hide-s tk-meta">${fa(t.updated_at)}</td></tr>`;
+    if (open) row += `<tr class="detail"><td colspan="5"><div class="grid">
+      ${tr.summary ? `<div class="k">Sintesi</div><div>${esc(tr.summary)}</div>` : ""}
+      <div class="k">Richiesta originale</div><div>${lungo("b" + t.id, t.body)}</div>
+      ${p.root_cause ? `<div class="k">Causa</div><div>${esc(p.root_cause)}</div>
+        <div class="k">Passi</div><div><ol>${(p.steps || []).map(s => `<li>${esc(s)}</li>`).join("")}</ol></div>
+        <div class="k">File</div><div class="mono">${esc((p.elements || []).join(", "))}</div>
+        <div class="k">Rischio</div><div>${RISCHIO[p.risk] || "—"}${p.schema_change ? " · ⚠️ modifica allo schema DB" : ""}</div>
+        <div class="k">Da verificare</div><div>${esc((p.tests || []).join(" · "))}</div>
+        <div class="k">Ripristino</div><div>${esc(p.rollback)}</div>` : ""}
+      ${t.pr_url ? `<div class="k">Pull request</div><div>${prLink(t.pr_url)}</div>` : ""}
+      ${t.feedback ? `<div class="k">Note / ultimo errore</div><div>${lungo("f" + t.id, t.feedback)}</div>` : ""}
+    </div></td></tr>`;
+    return row; }).join("");
+}
+
+/* ---------- Attività ---------- */
+function renderRuns(runs) {
+  $("#runs").innerHTML = runs.slice(0, 30).map(r => {
+    const res = r.status === "running" ? "in corso…" : r.status === "failed" ? `Errore: ${esc(r.error)}` : esc(r.summary || "completato");
+    return `<li><div class="mini" style="--tint: var(--a-${r.agent})">${svg(r.agent)}</div><div>
+      <span class="when">${ora(r.started_at)}</span><div class="who">${esc(ATTORE[r.agent] || r.agent)}</div>
+      <div class="txt">${esc(r.activity)}</div><div class="res ${r.status === "failed" ? "err" : ""}" title="${r.status === "failed" ? esc(r.error) : ""}">${res}</div></div></li>`;
+  }).join("") || `<li class="empty">Nessuna attività per ora.</li>`;
+}
+const EVENTO = s => s.replace(/^command:/, "comando ").replace("agency:start", "agenzia avviata").replace("agency:stop", "agenzia fermata")
+  .replace("created", "creato").replace("updated", "aggiornato").replace(/^reply$/, "nuova risposta del cliente")
+  .replace(/([A-Z_]+)->([A-Z_]+)/, (_, a, b) => `${(STATO[a] || [a])[0]} → ${(STATO[b] || [b])[0]}`);
+function renderAudit(audit) {
+  $("#audit").innerHTML = audit.map(a => `<li><span class="when" style="float:none">${ora(a.at)}</span><div>
+    ${a.ticket_id ? `<span class="mono">#${a.ticket_id}</span> ` : ""}<b>${esc(ATTORE[a.actor] || a.actor)}</b> · ${esc(EVENTO(a.event))}
+    ${a.detail ? `<div class="res">${esc(a.detail)}</div>` : ""}</div></li>`).join("") || `<li class="empty">Registro vuoto.</li>`;
+}
+
+document.addEventListener("click", e => {
+  const tab = e.target.closest(".tab");
+  if (tab) { filtro = tab.dataset.f; try { sessionStorage.setItem("dash_filter", filtro); } catch {} if (dati) renderTickets(dati.tickets); return; }
+  const more = e.target.closest(".more");
+  if (more) { espansi.add(more.dataset.more); if (dati) renderTickets(dati.tickets); return; }
+  const b = e.target.closest(".row-btn"); if (!b) return;
+  const id = +b.dataset.id; aperti.has(id) ? aperti.delete(id) : aperti.add(id);
+  if (dati) renderTickets(dati.tickets);
+});
+
+async function aggiorna() {
+  try {
+    dati = await api("/api/dashboard");
+    renderAgency(dati.agency || {}); renderBanner(dati);
+    renderYours(dati.tickets); renderLine(dati.agents, dati.counts); renderTickets(dati.tickets);
+    renderRuns(dati.runs); renderAudit(dati.audit);
+    $("#updated").textContent = "· aggiornato alle " + ora(dati.generated_at);
+  } catch (e) { $("#updated").textContent = "· non raggiungibile: " + e.message; }
+}
+fetch("/health").then(r => r.json()).then(h => $("#mode").textContent =
+  (h.dry_run ? "PROVA (nessuna PR)" : "OPERATIVO") + " · " + (h.llm_backend === "cli" ? "abbonamento Claude" : "API")).catch(() => {});
+if (token) { $("#app").hidden = false; aggiorna(); } else mostraLogin();
+// Refresh every 5 s while the tab is visible; refresh at once when it comes back.
+setInterval(() => { if (token && !$("#app").hidden && !document.hidden) aggiorna(); }, 5000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && token && !$("#app").hidden) aggiorna(); });
+</script>
+</body>
+</html>
