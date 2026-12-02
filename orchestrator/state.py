@@ -103,14 +103,51 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+class _Result:
+    """Rows fetched while holding the lock, so no other thread's statement can interleave."""
+    def __init__(self, cur: sqlite3.Cursor):
+        self.rows = cur.fetchall() if cur.description else []
+        self.lastrowid, self.rowcount = cur.lastrowid, cur.rowcount
+
+    def fetchone(self):
+        return self.rows[0] if self.rows else None
+
+    def fetchall(self):
+        return self.rows
+
+    def __iter__(self):
+        return iter(self.rows)
+
+
+class _LockedConnection:
+    """One SQLite connection shared by the web server, the agency loop and the Telegram poller.
+    Every statement runs under one lock: without it, lastrowid could come from another
+    thread's INSERT (a new ticket got the id of an agent_runs row)."""
+    def __init__(self, conn: sqlite3.Connection, lock: threading.RLock):
+        self._conn, self._lock = conn, lock
+
+    def execute(self, sql: str, params=()) -> _Result:
+        with self._lock:
+            return _Result(self._conn.execute(sql, params))
+
+    def executescript(self, sql: str) -> None:
+        with self._lock:
+            self._conn.executescript(sql)
+
+    def commit(self) -> None:
+        with self._lock:
+            self._conn.commit()
+
+
 class Store:
     def __init__(self, db_path: str):
         if db_path != ":memory:":
             Path(db_path).parent.mkdir(parents=True, exist_ok=True)
         # autocommit: each statement is its own transaction; shared across webhook/background threads
-        self.conn = sqlite3.connect(db_path, check_same_thread=False, isolation_level=None)
+        raw = sqlite3.connect(db_path, check_same_thread=False, isolation_level=None)
+        raw.row_factory = sqlite3.Row
         self.lock = threading.RLock()
-        self.conn.row_factory = sqlite3.Row
+        self.conn = _LockedConnection(raw, self.lock)
         self.conn.executescript(SCHEMA)
         # Called with a ticket id after every status/field change (e.g. to update the vault note).
         self.listeners: list = []

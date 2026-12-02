@@ -8,12 +8,14 @@ config/repos.yaml (copy config/repos.example.yaml):
         branch: main
         description: "Customer web portal (Next.js)"
         test: "npm ci && npm test"
+        mode: fix            # fix = agents may change it; context = read-only reference for planning
 
 Each repo gets a private clone in data/repos/<key>. Nobody works in it by hand:
 it is reset to origin/<branch> before every plan, so the planner always reads
 what is on GitHub, never a dev's unpushed work.
 """
 import logging
+import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,6 +48,11 @@ class Repo:
     branch: str = "main"
     description: str = ""
     test: str = ""  # shell command run in the worktree; empty = no automatic tests
+    mode: str = "fix"  # fix: agents plan, edit, open PRs · context: read-only reference while planning
+
+    @property
+    def fixable(self) -> bool:
+        return self.mode != "context"
 
 
 def load_repos(path: str | Path) -> dict[str, Repo]:
@@ -58,9 +65,27 @@ def load_repos(path: str | Path) -> dict[str, Repo]:
     for key, cfg in (data.get("repos") or {}).items():
         if not cfg or not cfg.get("url"):
             raise ValueError(f"repo '{key}' in {p} has no url")
+        mode = str(cfg.get("mode") or "fix")
         out[str(key)] = Repo(str(key), cfg["url"], str(cfg.get("branch") or "main"),
-                             str(cfg.get("description") or ""), str(cfg.get("test") or ""))
+                             str(cfg.get("description") or ""), str(cfg.get("test") or ""),
+                             mode if mode in ("fix", "context") else "fix")
     return out
+
+
+KEY = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
+HEADER = """# The GitHub repos the agents use. Edited from the dashboard (Repo tab) or by hand.
+# mode: fix = agents plan, change code and open PRs · context = read-only reference while planning
+"""
+
+
+def save_repos(path: str | Path, repos: dict[str, Repo]) -> None:
+    data = {"repos": {k: {"url": r.url, "branch": r.branch, "description": r.description, "test": r.test,
+                          "mode": r.mode} for k, r in repos.items()}}
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".yaml.tmp")
+    tmp.write_text(HEADER + yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    tmp.replace(p)
 
 
 class RepoManager:
@@ -69,6 +94,21 @@ class RepoManager:
 
     def get(self, key: str | None) -> Repo | None:
         return self.repos.get(key or "")
+
+    def fixable(self) -> dict[str, Repo]:
+        """Repos tickets can be assigned to (not the read-only context ones)."""
+        return {k: r for k, r in self.repos.items() if r.fixable}
+
+    def context_dirs(self) -> list[tuple[Repo, Path]]:
+        """Fresh clones of the context repos, for the planner to read. Unreachable ones are skipped."""
+        out = []
+        for r in self.repos.values():
+            if not r.fixable:
+                try:
+                    out.append((r, self.ensure(r.key)))
+                except Exception as e:
+                    log.warning("context repo %s unavailable: %s", r.key, e)
+        return out
 
     def path(self, key: str) -> Path:
         return self.root / key

@@ -39,12 +39,14 @@ class SlowRunner(FakeRunner):
 
 tmp = Path(tempfile.mkdtemp())
 os.environ["OBSIDIAN_VAULT"] = str(tmp / "vault")  # demo notes never land in your real vault
+os.environ["GH_CONFIG_DIR"] = str(tmp / "gh")      # demo GitHub login never touches your real gh login
+os.environ.pop("GH_TOKEN", None)
 (tmp / "vault" / "Tickets").mkdir(parents=True)
 store = Store(":memory:")
 pipe = Pipeline(store, ConsoleMessenger(), SlowRunner(), [FixtureSource(str(ROOT / "fixtures/tickets.json"))],
                 FakeWorkspace(tmp), FakeRepos(tmp / "repos", test=""), True)
 agency = Agency(store, pipe, poll_minutes=1)
-app = create_app(Settings(db_path=":memory:"), store, pipe, os.environ.get("DASHBOARD_TOKEN") or "demo", agency=agency)
+app = create_app(Settings(db_path=":memory:", repos_file=str(tmp / "repos.yaml")), store, pipe, os.environ.get("DASHBOARD_TOKEN") or "demo", agency=agency)
 
 
 def scenario():

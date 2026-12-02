@@ -215,6 +215,32 @@ code { font-family: var(--mono); font-size: 13px; background: var(--neutral-mute
 .note-text { font-size: 14px; margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--fg); }
 .note-meta { font-size: 13px; color: var(--fg-muted); margin-top: 10px; display: flex; gap: 8px 14px; flex-wrap: wrap; align-items: center; }
 .note-card .acts { margin-top: 10px; }
+/* Repo tab */
+.repo-wrap { max-width: 980px; margin-top: 28px; display: grid; gap: 28px; }
+.gh-card { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 16px 20px; border: 1px solid var(--border);
+           border-radius: 8px; background: var(--canvas); }
+.gh-card .gh-logo { width: 32px; height: 32px; flex: none; fill: var(--fg); }
+.gh-card .who { flex: 1; min-width: 220px; }
+.gh-card .who b { font-size: 15px; }
+.device { display: grid; gap: 10px; padding: 18px 20px; border: 1px solid var(--accent-muted); background: var(--accent-subtle); border-radius: 8px; }
+.device .code { font-family: var(--mono); font-size: 30px; font-weight: 600; letter-spacing: .08em; }
+.device ol { margin: 0; padding-left: 20px; font-size: 14px; }
+.repo-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; padding: 14px 18px; border: 1px solid var(--border);
+            border-radius: 8px; background: var(--canvas); margin-bottom: 10px; }
+.repo-row .name { font-weight: 600; font-size: 15px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.repo-row .meta { font-size: 13px; color: var(--fg-muted); display: flex; gap: 6px 14px; flex-wrap: wrap; }
+.repo-row .row-acts { display: flex; gap: 8px; align-items: start; grid-row: span 3; }
+.mode { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 2em; border: 1px solid; }
+.mode.fix { color: var(--success); border-color: var(--success-muted); background: var(--success-subtle); }
+.mode.context { color: var(--fg-muted); border-color: var(--border); }
+.gh-results { max-height: 300px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--canvas); margin: 8px 0 16px; }
+.gh-results button { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; width: 100%;
+                     padding: 10px 14px; border-top: 1px solid var(--border-muted); font-size: 14px; }
+.gh-results button:first-child { border-top: 0; }
+.gh-results button:hover, .gh-results button:focus-visible { background: var(--accent-subtle); outline: none; }
+.gh-results .d { grid-column: 1 / -1; font-size: 13px; color: var(--fg-muted); }
+.gh-results .tag { font-size: 12px; color: var(--fg-muted); }
+.seg.two { grid-template-columns: 1fr 1fr; }
 .notes-filter { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 14px; }
 h2 .btn { margin-left: auto; font-size: 13px; padding: 3px 12px; }
 
@@ -329,6 +355,7 @@ details.audit summary { cursor: pointer; font-size: 15px; font-weight: 600; padd
   <nav class="views" aria-label="Sezioni">
     <button class="view-tab" data-view="control" aria-current="page">Sala controllo</button>
     <button class="view-tab" data-view="notes">Note e ticket</button>
+    <button class="view-tab" data-view="repos">Repo</button>
   </nav></div>
   <main>
     <div id="banner"></div>
@@ -408,6 +435,46 @@ details.audit summary { cursor: pointer; font-size: 15px; font-weight: 600; padd
           <div class="notes-filter" role="tablist" id="nt-filter"></div>
           <div id="notes-days"></div>
         </div>
+      </div>
+    </div>
+
+    <div id="view-repos" hidden>
+      <div class="repo-wrap">
+        <section aria-labelledby="h-gh">
+          <h2 id="h-gh">Account GitHub</h2>
+          <div id="gh-box"><div class="gh-card"><span class="sub">Controllo il collegamento…</span></div></div>
+        </section>
+
+        <section aria-labelledby="h-rp">
+          <h2 id="h-rp">Repo degli agenti <span class="count" id="rp-count"></span>
+            <button class="btn" id="rp-add-btn">＋ Aggiungi repo</button></h2>
+          <div id="rp-panel" class="panel" hidden style="max-width:none;margin:0 0 16px">
+            <h3 id="rp-title">Aggiungi repo</h3>
+            <div id="rp-pick">
+              <div class="field"><label for="rp-search">Cerca tra le repo del tuo account</label>
+                <input id="rp-search" type="search" placeholder="nome o descrizione" autocomplete="off"></div>
+              <div class="gh-results" id="rp-results"></div>
+            </div>
+            <form id="rp-form" autocomplete="off">
+              <fieldset class="seg two" style="border:0;padding:0" aria-label="Uso">
+                <label><input type="radio" name="rmode" value="fix" checked><b>Da correggere</b>gli agenti pianificano, modificano il codice e aprono PR</label>
+                <label><input type="radio" name="rmode" value="context"><b>Solo contesto</b>la leggono quando pianificano, non la modificano mai</label>
+              </fieldset>
+              <div class="field"><label for="rp-url">Indirizzo</label><input id="rp-url" required placeholder="https://github.com/azienda/portale.git"></div>
+              <div class="field"><label for="rp-key">Nome breve</label><input id="rp-key" required maxlength="40" pattern="[a-z0-9][a-z0-9_\-]*" placeholder="portale">
+                <span class="hint">Come lo smistamento chiama questa repo: minuscole, numeri, - e _.</span></div>
+              <div class="field"><label for="rp-desc">Descrizione</label><input id="rp-desc" maxlength="500" placeholder="Portale clienti: fatture, ordini, login">
+                <span class="hint">Lo smistamento la legge per capire a quale repo appartiene un ticket.</span></div>
+              <div class="field"><label for="rp-branch">Branch</label><input id="rp-branch" value="main" required maxlength="100"></div>
+              <div class="field" id="rp-test-f"><label for="rp-test">Comando dei test</label><input id="rp-test" maxlength="500" placeholder="python -m pytest -q">
+                <span class="hint">Eseguito dopo ogni modifica. Vuoto = nessun test automatico.</span></div>
+              <div class="actions"><button type="submit" class="btn btn-primary" id="rp-save">Salva repo</button>
+                <button type="button" class="btn" id="rp-cancel">Annulla</button></div>
+              <div class="msg" id="rp-msg" role="status" aria-live="polite"></div>
+            </form>
+          </div>
+          <div id="rp-list"></div>
+        </section>
       </div>
     </div>
 
@@ -545,7 +612,7 @@ function renderBanner(d) {
   const ag = d.agency || {}, parts = [];
   if (ag.last_error) parts.push(`<div class="banner err"><b>Ultimo controllo fallito:</b> ${esc(ag.last_error)}</div>`);
   if (d.repos && !Object.keys(d.repos).length)
-    parts.push(`<div class="banner warn"><b>Nessun repo configurato.</b> Gli agenti smistano i ticket ma non possono preparare correzioni: aggiungi i repo in <code>config/repos.yaml</code> e riavvia.</div>`);
+    parts.push(`<div class="banner warn"><b>Nessuna repo.</b> Gli agenti smistano i ticket ma non possono preparare correzioni. <a href="#repo" data-view-link="repos">Aggiungi le repo</a>.</div>`);
   $("#banner").innerHTML = parts.join("");
 }
 
@@ -672,7 +739,7 @@ function renderSources(list, repos) {
   }).join("");
   $("#sources").innerHTML = html;
   const sel = $("#nt-repo"), cur = sel.value;
-  const keys = Object.keys(repos || {});
+  const keys = Object.keys(repos || {}).filter(k => repos[k].mode !== "context");  // tickets go to fixable repos only
   const opts = `<option value="">Lascia decidere allo smistamento</option>` +
     keys.map(k => `<option value="${esc(k)}">${esc(k)}${repos[k].description ? " — " + esc(repos[k].description) : ""}</option>`).join("") +
     `<option value="IT">IT (non è codice)</option>`;
@@ -717,14 +784,16 @@ $("#g-test").onclick = async () => {
 $("#g-cancel").onclick = () => { $("#gmail-panel").hidden = true; gmailAperto = false; };
 
 /* ---------- Viste ---------- */
-let vista = location.hash === "#note" ? "notes" : "control";
+let vista = { "#note": "notes", "#repo": "repos" }[location.hash] || "control";
 function mostraVista(v, focus) {
   vista = v;
-  $("#view-control").hidden = v !== "control"; $("#view-notes").hidden = v !== "notes";
+  $("#view-control").hidden = v !== "control"; $("#view-notes").hidden = v !== "notes"; $("#view-repos").hidden = v !== "repos";
   document.querySelector("details.audit").hidden = v !== "control";
+  if (v !== "repos") clearTimeout(ghPoll);
   document.querySelectorAll(".view-tab").forEach(b => b.setAttribute("aria-current", b.dataset.view === v ? "page" : "false"));
-  history.replaceState(null, "", v === "notes" ? "#note" : "#");
+  history.replaceState(null, "", { notes: "#note", repos: "#repo" }[v] || "#");
   if (v === "notes") { caricaNote(); if (focus) $("#nt-title").focus(); }
+  if (v === "repos") caricaRepo();
 }
 $("#new-btn").onclick = () => { document.querySelector('input[name="ntype"][value="problema"]').checked = true; tipoCambiato(); mostraVista("notes", true); };
 
@@ -796,6 +865,93 @@ $("#note-form").addEventListener("submit", async e => {
     $("#nt-title").value = ""; $("#nt-body").value = "";
     await caricaNote(); aggiorna();
   } catch (err) { msg($("#nt-msg"), err.message, false); }
+  finally { b.disabled = false; }
+});
+
+/* ---------- Repo ---------- */
+const GH = '<svg class="gh-logo" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
+let gh = null, ghRepos = null, ghPoll = null, repoLista = [];
+const TEST_PER_LINGUAGGIO = { Python: "python -m pytest -q", JavaScript: "npm ci && npm test", TypeScript: "npm ci && npm test" };
+async function caricaRepo() {
+  try { repoLista = await api("/api/repos"); renderRepo(); } catch (e) { $("#rp-list").innerHTML = `<p class="empty">${esc(e.message)}</p>`; }
+  try { gh = await api("/api/github"); renderGh(); } catch (e) { $("#gh-box").innerHTML = `<div class="gh-card">${esc(e.message)}</div>`; }
+}
+function renderGh() {
+  const f = gh.login_flow || {};
+  if (f.state === "waiting") {
+    $("#gh-box").innerHTML = `<div class="device">
+      <div class="actions"><span class="code" aria-label="Codice">${esc(f.code)}</span>
+        <button type="button" class="btn" data-copy="${esc(f.code)}">Copia</button></div>
+      <div>Incollalo su <a href="${esc(f.url || "https://github.com/login/device")}" target="_blank" rel="noopener">github.com/login/device</a> e autorizza.</div>
+      <div class="actions"><span class="sub">In attesa di GitHub…</span><button class="btn" data-gh="cancel">Annulla</button></div></div>`;
+    clearTimeout(ghPoll); ghPoll = setTimeout(async () => { if (vista === "repos") { gh = await api("/api/github"); renderGh(); if (gh.connected) ghRepos = null; } }, 3000);
+    return;
+  }
+  const err = f.state === "error" ? `<div class="act-err">${esc(f.error)}</div>` : "";
+  if (gh.connected) {
+    $("#gh-box").innerHTML = `<div class="gh-card">${GH}<div class="who"><b>Collegato come @${esc(gh.login)}</b>
+      <div class="sub">${gh.via === "token" ? "tramite GH_TOKEN nel file .env" : "gli agenti possono leggere le repo, fare push e aprire PR"}</div></div>
+      ${gh.via === "token" ? "" : `<button class="btn" data-gh="logout" data-confirm="1">Scollega</button>`}</div>${err}`;
+  } else {
+    $("#gh-box").innerHTML = `<div class="gh-card">${GH}<div class="who"><b>GitHub non collegato</b>
+      <div class="sub">${esc(gh.error || "Serve per leggere le repo, fare push e aprire le PR.")}</div></div>
+      <button class="btn btn-primary" data-gh="connect">Connetti GitHub</button></div>${err}`;
+  }
+}
+function renderRepo() {
+  $("#rp-count").textContent = repoLista.length || "";
+  $("#rp-list").innerHTML = repoLista.map(r => {
+    const web = r.url.replace(/\.git$/, "").replace(/^git@github\.com:/, "https://github.com/");
+    return `<article class="repo-row"><div class="name"><span class="repo">${esc(r.key)}</span>
+        <span class="mode ${r.mode}">${r.mode === "context" ? "Solo contesto" : "Da correggere"}</span></div>
+      <div class="row-acts"><button class="btn" data-rp="edit" data-key="${esc(r.key)}">Modifica</button>
+        <button class="btn" data-rp="del" data-key="${esc(r.key)}" data-confirm="1">Rimuovi</button></div>
+      ${r.description ? `<div>${esc(r.description)}</div>` : ""}
+      <div class="meta"><a href="${esc(web)}" target="_blank" rel="noopener">${esc(web.replace("https://github.com/", ""))} ↗</a>
+        <span>branch <code>${esc(r.branch)}</code></span>
+        ${r.mode === "context" ? "" : `<span>test: ${r.test ? `<code>${esc(r.test)}</code>` : "nessuno"}</span>`}</div></article>`;
+  }).join("") || `<p class="empty">Nessuna repo. Aggiungine una: gli agenti possono lavorare solo sulle repo elencate qui.</p>`;
+}
+function modoRepo() {
+  const ctx = document.querySelector('input[name="rmode"]:checked').value === "context";
+  $("#rp-test-f").hidden = ctx;
+}
+document.querySelectorAll('input[name="rmode"]').forEach(r => r.addEventListener("change", modoRepo));
+function apriRepo(r) {
+  $("#rp-panel").hidden = false; $("#rp-msg").textContent = "";
+  $("#rp-title").textContent = r ? `Modifica ${r.key}` : "Aggiungi repo";
+  $("#rp-pick").hidden = !!r;
+  $("#rp-key").value = r?.key || ""; $("#rp-key").readOnly = !!r;
+  $("#rp-url").value = r?.url || ""; $("#rp-branch").value = r?.branch || "main";
+  $("#rp-desc").value = r?.description || ""; $("#rp-test").value = r?.test || "";
+  document.querySelector(`input[name="rmode"][value="${r?.mode || "fix"}"]`).checked = true; modoRepo();
+  if (!r) { cercaGh(); $("#rp-search").focus(); } else $("#rp-desc").focus();
+}
+async function cercaGh() {
+  const box = $("#rp-results");
+  if (!gh?.connected) { box.innerHTML = `<p class="empty">Collega GitHub qui sopra per scegliere dall'elenco, oppure scrivi l'indirizzo sotto.</p>`; return; }
+  if (!ghRepos) {
+    box.innerHTML = `<p class="empty">Carico le repo da GitHub…</p>`;
+    try { ghRepos = await api("/api/github/repos"); } catch (e) { box.innerHTML = `<p class="empty">${esc(e.message)}</p>`; return; }
+  }
+  const q = $("#rp-search").value.trim().toLowerCase(), gia = new Set(repoLista.map(r => r.url));
+  const list = ghRepos.filter(r => !q || r.full_name.toLowerCase().includes(q) || (r.description || "").toLowerCase().includes(q)).slice(0, 50);
+  box.innerHTML = list.map(r => `<button type="button" data-ghpick="${esc(r.full_name)}"${gia.has(r.clone_url) ? ' disabled style="opacity:.5"' : ""}>
+      <span><b>${esc(r.full_name)}</b></span><span class="tag">${gia.has(r.clone_url) ? "già aggiunta" : [r.language, r.private ? "privata" : "pubblica"].filter(Boolean).join(" · ")}</span>
+      ${r.description ? `<span class="d">${esc(r.description)}</span>` : ""}</button>`).join("") || `<p class="empty">Nessuna repo trovata.</p>`;
+}
+$("#rp-search").addEventListener("input", cercaGh);
+$("#rp-add-btn").onclick = () => apriRepo(null);
+$("#rp-cancel").onclick = () => { $("#rp-panel").hidden = true; };
+$("#rp-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const b = $("#rp-save"); b.disabled = true;
+  try {
+    repoLista = await post("/api/repos", { key: $("#rp-key").value.trim(), url: $("#rp-url").value.trim(), branch: $("#rp-branch").value.trim(),
+      description: $("#rp-desc").value.trim(), test: $("#rp-test").value.trim(), mode: document.querySelector('input[name="rmode"]:checked').value });
+    renderRepo(); msg($("#rp-msg"), "Salvata. Gli agenti la usano dal prossimo ticket.", true);
+    setTimeout(() => { $("#rp-panel").hidden = true; }, 1200); aggiorna();
+  } catch (err) { msg($("#rp-msg"), err.message, false); }
   finally { b.disabled = false; }
 });
 
@@ -881,6 +1037,40 @@ document.addEventListener("click", async e => {
     try { await navigator.clipboard.writeText(cp.dataset.copy); cp.textContent = "✓ Percorso copiato"; }
     catch { cp.textContent = cp.dataset.copy; }  // no clipboard access: show it so it can be selected
     setTimeout(() => { if (cp.isConnected) cp.innerHTML = prima; }, 1800);
+    return;
+  }
+  const conf = e.target.closest("[data-gh][data-confirm], [data-rp][data-confirm]");
+  if (conf && !conf.dataset.armed) {
+    conf.dataset.armed = "1"; const prima = conf.innerHTML; conf.textContent = "Sicuro?";
+    setTimeout(() => { if (conf.isConnected) { delete conf.dataset.armed; conf.innerHTML = prima; } }, 4000);
+    return;
+  }
+  const vl = e.target.closest("[data-view-link]");
+  if (vl) { e.preventDefault(); mostraVista(vl.dataset.viewLink); return; }
+  const ghb = e.target.closest("[data-gh]");
+  if (ghb && !(ghb.dataset.confirm && !ghb.dataset.armed)) {
+    ghb.disabled = true;
+    try {
+      if (ghb.dataset.gh === "connect") { const f = await post("/api/github/connect"); gh = { ...gh, login_flow: { state: "waiting", ...f } }; }
+      if (ghb.dataset.gh === "cancel") await post("/api/github/connect", null, "DELETE");
+      if (ghb.dataset.gh === "logout") await post("/api/github/logout");
+      if (ghb.dataset.gh !== "connect") gh = await api("/api/github");
+    } catch (err) { gh = { ...(gh || {}), login_flow: { state: "error", error: err.message } }; }
+    renderGh(); return;
+  }
+  const pick = e.target.closest("[data-ghpick]");
+  if (pick) {
+    const r = ghRepos.find(x => x.full_name === pick.dataset.ghpick);
+    $("#rp-url").value = r.clone_url; $("#rp-branch").value = r.default_branch || "main";
+    $("#rp-key").value = r.full_name.split("/")[1].toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+/, "").slice(0, 40);
+    $("#rp-desc").value = r.description || ""; $("#rp-test").value = TEST_PER_LINGUAGGIO[r.language] || "";
+    $("#rp-desc").focus(); return;
+  }
+  const rpb = e.target.closest("[data-rp]");
+  if (rpb && rpb.dataset.rp === "edit") { apriRepo(repoLista.find(r => r.key === rpb.dataset.key)); return; }
+  if (rpb && rpb.dataset.rp === "del" && rpb.dataset.armed) {
+    try { repoLista = await post(`/api/repos/${encodeURIComponent(rpb.dataset.key)}`, null, "DELETE"); renderRepo(); aggiorna(); }
+    catch (err) { alertBanner(err.message); }
     return;
   }
   const vt = e.target.closest(".view-tab");

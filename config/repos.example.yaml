@@ -15,3 +15,9 @@ repos:
     branch: main
     description: "Back-office management app: orders, warehouse, customers"
     test: ""
+  api-docs:
+    url: https://github.com/your-org/api-docs.git
+    branch: main
+    description: "Internal API documentation"
+    # context = read-only reference: the planner reads it, agents never change it or get tickets for it.
+    mode: context

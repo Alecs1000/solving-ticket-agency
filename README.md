@@ -41,12 +41,16 @@ Paste the token into `.env` as `CLAUDE_CODE_OAUTH_TOKEN=...` (`LLM_BACKEND=cli`)
 Pay-per-token instead: set `LLM_BACKEND=api` and `ANTHROPIC_API_KEY`.
 
 ### 2. GitHub access
-Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new)
-limited to the repos the agents may touch, with **Contents: Read and write** and
-**Pull requests: Read and write**. Put it in `.env` as `GH_TOKEN=...`.
+Easiest: dashboard → **Repo** → **Connetti GitHub**. It shows a one-time code; enter it at
+github.com/login/device. The login is kept in `data/gh` (survives restarts).
+
+Or, to limit access to some repos: a [fine-grained token](https://github.com/settings/personal-access-tokens/new)
+with **Contents** and **Pull requests: Read and write**, in `.env` as `GH_TOKEN=...` (wins over the dashboard login).
 
 ### 3. Your repos
-List them in `config/repos.yaml`:
+Add them from the dashboard (**Repo** → **Aggiungi repo**, pick from your GitHub account), or by hand in
+`config/repos.yaml`. Each repo is either **Da correggere** (`mode: fix`: agents plan, change code, open PRs)
+or **Solo contesto** (`mode: context`: read-only, the planner reads it, e.g. API docs or a shared library):
 ```yaml
 repos:
   portale:
@@ -54,6 +58,7 @@ repos:
     branch: main
     description: "Customer web portal: invoices, orders, login"   # triage reads this
     test: "python -m pytest -q"                                     # run after every change
+    mode: fix                                                       # or: context
 ```
 The test command runs inside the container. The image has Python, Node.js and git; if a repo needs
 other tools (Java, .NET, ...), add them to the `Dockerfile`.

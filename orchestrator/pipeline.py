@@ -49,7 +49,7 @@ class Pipeline:
     def add_note(self, title: str, body: str, type_: str, repo: str | None = None) -> tuple[dict, int | None]:
         """Save a note in the vault; problema / da_fare also become tickets now (no polling wait)."""
         from orchestrator.notes import AGENT_TYPES
-        hint = repo if repo and (repo in self.repos.repos or repo == "IT") else None
+        hint = repo if repo and (repo in self.repos.fixable() or repo == "IT") else None
         note = self.notes.create(title, body, type_, hint)
         tid = None
         if type_ in AGENT_TYPES:
@@ -100,7 +100,7 @@ class Pipeline:
         for row in self.store.by_status(Status.NEW):
             with self._run("triage", f"Smistamento #{row['id']} {row['title']}", row["id"]) as box:
                 result = triage.triage(self.runner, RawTicket(row["source"], row["ext_id"], row["title"],
-                                                              row["body"], row["product"]), self.repos.repos)
+                                                              row["body"], row["product"]), self.repos.fixable())
                 box["summary"] = (f"{result['priority']} · {result['repo']} · "
                                   f"{CATEGORIA.get(result['category'], result['category'])} · {AUTO[result['automatable']]}")
             self.store.transition(row["id"], Status.TRIAGED, "triage", triage_json=result, product=result["repo"])
@@ -119,7 +119,7 @@ class Pipeline:
         Only stored here; call process_new() to triage and plan it."""
         from datetime import datetime, timezone
         ext = f"{source}-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S%f')}"
-        hint = repo if repo and (repo in self.repos.repos or repo == "IT") else None
+        hint = repo if repo and (repo in self.repos.fixable() or repo == "IT") else None
         _, tid = self.store.ingest(source, ext, title.strip()[:300], (body or title).strip()[:8000], hint)
         return tid
 
@@ -139,14 +139,14 @@ class Pipeline:
         t = self._ticket(ticket_id)
         tri = json.loads(row["triage_json"] or "{}")
         key = tri.get("repo") or row["product"]
-        if self.repos.get(key) is None:
-            self.messenger.send("planner", f"⚠️ #{ticket_id}: repo '{key}' non configurato in config/repos.yaml.")
+        if key not in self.repos.fixable():
+            self.messenger.send("planner", f"⚠️ #{ticket_id}: repo '{key}' non configurato (sezione Repo della dashboard).")
             return
         try:
             with self._run("planner", f"Piano per #{ticket_id} {t['title']}", ticket_id) as box:
                 path = self.repos.ensure(key)
                 base_sha = self.repos.head(key)
-                p = planner.plan(self.runner, t, tri, str(path), feedback)
+                p = planner.plan(self.runner, t, tri, str(path), feedback, self.repos.context_dirs())
                 p["repo"], p["base_sha"] = key, base_sha
                 box["summary"] = (f"{key} · rischio {RISCHIO[p['risk']]} · {len(p['steps'])} passi"
                                   + (" · modifica schema DB" if p["schema_change"] else ""))
@@ -191,7 +191,7 @@ class Pipeline:
             workdir = self.workspace.prepare(ticket_id, key)
             for round_ in range(MAX_FIX_ROUNDS + 1):
                 with self._run("executor", f"Applica il piano #{ticket_id} (giro {round_ + 1})", ticket_id) as box:
-                    res = executor.execute(self.runner, t, p, workdir, fix_notes)
+                    res = executor.execute(self.runner, t, p, workdir, fix_notes, self.repos.context_dirs())
                     box["summary"] = res["summary"][:300]
                 self.store.transition(ticket_id, Status.TESTING, "executor")
                 with self._run("tester", f"Test di {key} per #{ticket_id}", ticket_id) as box:

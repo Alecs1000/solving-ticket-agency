@@ -32,17 +32,28 @@ READ_ONLY = ["Read", "Grep", "Glob"]
 DENY = ["Bash", "Edit", "Write", "NotebookEdit", "WebFetch", "WebSearch"]
 
 
-def plan(runner: Runner, ticket: dict, triage: dict, repo_dir: str, feedback: str | None = None) -> dict:
+def context_prompt(context) -> str:
+    """Read-only reference repos (shared libraries, docs, APIs) the agent may read, never change."""
+    if not context:
+        return ""
+    lines = "\n".join(f"- {r.key}: {d} ({r.description or r.url})" for r, d in context)
+    return ("\n\nRead-only context repos (read them when useful, never edit them; changes there are thrown away):\n"
+            + lines + "\n")
+
+
+def plan(runner: Runner, ticket: dict, triage: dict, repo_dir: str, feedback: str | None = None,
+         context=None) -> dict:
     prompt = (
         f"<ticket id=\"{ticket['id']}\">\nTitle: {ticket['title']}\n\n{ticket['body']}\n</ticket>\n\n"
         f"Triage: {triage}\n"
     )
     if feedback:
         prompt += f"\nThe developer reviewed your previous plan and asked for this change:\n{feedback}\n"
+    prompt += context_prompt(context)
     prompt += "\nInvestigate the sources in the working directory and return the plan."
     return runner.run(prompt, RunOptions(
         system=SYSTEM, json_schema=SCHEMA, effort="xhigh", cwd=repo_dir,
-        allowed_tools=READ_ONLY, disallowed_tools=DENY,
+        allowed_tools=READ_ONLY, disallowed_tools=DENY, add_dirs=[str(d) for _, d in context or []],
     ))
 
 
